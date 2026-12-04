@@ -1,0 +1,44 @@
+# Family Hub
+
+The Grant household's command center: a touch kiosk by the front door (and later a PWA on phones) in front of Home Assistant. See [CLAUDE.md](CLAUDE.md) for the rules of the road, [docs/phase2-plan.md](docs/phase2-plan.md) for the current plan, and [docs/decisions/](docs/decisions/) for ADRs.
+
+## Run it (mock mode, no Home Assistant needed)
+
+```sh
+docker compose up --build
+```
+
+Open <http://localhost:8000/> (the kiosk family view) or <http://localhost:8000/healthz>.
+
+`HA_MODE=mock` is the default: calendars, weather and to-do lists come from `hub/integrations/fixtures/`, anchored to the current week. A `.env` file is optional in dev; copy `.env.example` to change anything.
+
+## Tests and lint
+
+```sh
+docker compose run --rm web pytest
+docker compose run --rm web ruff check .
+docker compose run --rm web ruff format --check .
+```
+
+Without Docker: `uv sync`, start a Postgres, set `DATABASE_URL` and `DJANGO_DEBUG=1`, then `uv run pytest`.
+
+## Kiosk
+
+Point Chromium on the kiosk at the app in kiosk mode, for example:
+
+```sh
+chromium --kiosk --window-size=1920,1080 http://<mac-mini>:8000/
+```
+
+Add the Mac mini's hostname or IP to `DJANGO_ALLOWED_HOSTS` in `.env`. TLS (Caddy on 443) arrives in a later milestone; until then the app listens on port 8000.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `config/` | Django project settings, URLs, ASGI |
+| `hub/integrations/homeassistant.py` | The one HA adapter interface + `get_adapter()` |
+| `hub/integrations/ha_mock.py` | Mock adapter; fixtures in `hub/integrations/fixtures/` |
+| `hub/core/` | Clock and health check |
+| `hub/kiosk/` | Family view (clock, today's agenda) |
+| `static/vendor/` | Vendored HTMX (no CDNs) |

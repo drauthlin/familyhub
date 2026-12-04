@@ -1,0 +1,13 @@
+{
+  "_comment": "Seed data for Profile (milestone 4). Colors and avatars are placeholders the family can change. In milestone 1 this file only maps calendars and [Name] tags to colors.",
+  "people": [
+    {"slug": "scott",    "name": "Scott",    "role": "parent", "is_admin": true,  "color": "#2563EB", "avatar": "🧭", "calendar": "calendar.scott"},
+    {"slug": "kathleen", "name": "Kathleen", "role": "parent", "is_admin": false, "color": "#7C3AED", "avatar": "🌻", "calendar": "calendar.kathleen"},
+    {"slug": "aiden",    "name": "Aiden",    "role": "kid",    "is_admin": false, "color": "#16A34A", "avatar": "🚀", "calendar": null},
+    {"slug": "brian",    "name": "Brian",    "role": "kid",    "is_admin": false, "color": "#EA580C", "avatar": "⚽", "calendar": null},
+    {"slug": "tempe",    "name": "Tempe",    "role": "kid",    "is_admin": false, "color": "#DB2777", "avatar": "🦄", "calendar": null},
+    {"slug": "elias",    "name": "Elias",    "role": "kid",    "is_admin": false, "color": "#0D9488", "avatar": "🦖", "calendar": null},
+    {"slug": "mat",      "name": "Mat",      "role": "kid",    "is_admin": false, "color": "#CA8A04", "avatar": "🐢", "calendar": null}
+  ],
+  "family_color": "#475569"
+}
