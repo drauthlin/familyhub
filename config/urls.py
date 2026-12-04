@@ -6,5 +6,6 @@ from hub.core.views import healthz
 urlpatterns = [
     path("healthz", healthz, name="healthz"),
     path("admin/", admin.site.urls),
+    path("lists/", include("hub.lists.urls")),
     path("", include("hub.kiosk.urls")),
 ]

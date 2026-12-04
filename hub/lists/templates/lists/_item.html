@@ -1,0 +1,13 @@
+<li class="list-item{% if done %} is-done{% endif %}">
+  <form method="post" action="{% url 'lists:shopping_items' %}"
+        hx-post="{% url 'lists:shopping_items' %}" hx-target="#shopping-list" hx-swap="outerHTML">
+    {% csrf_token %}
+    <input type="hidden" name="uid" value="{{ item.uid }}">
+    <button type="submit" name="action" value="{% if done %}uncheck{% else %}check{% endif %}" class="item-check"
+            aria-label="{% if done %}Uncheck{% else %}Check off{% endif %} {{ item.summary }}">
+      <span class="check-box" aria-hidden="true">{% if done %}✓{% endif %}</span>
+      <span class="item-text">{{ item.summary }}</span>
+    </button>
+    <button type="submit" name="action" value="remove" class="item-remove" aria-label="Remove {{ item.summary }}">✕</button>
+  </form>
+</li>

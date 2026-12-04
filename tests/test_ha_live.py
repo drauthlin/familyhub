@@ -51,10 +51,11 @@ class FakeHA:
             "/api/calendars/calendar.scott": "events_scott.json",
             "/api/states/weather.home": "state_weather.json",
             "/api/services/weather/get_forecasts": "forecast_daily.json",
+            "/api/services/todo/get_items": "todo_get_items.json",
         }
         if path in routes:
             return httpx.Response(200, json=load(routes[path]))
-        if path == "/api/services/calendar/create_event" and request.method == "POST":
+        if path.startswith("/api/services/") and request.method == "POST":
             return httpx.Response(200, json=[])  # HA returns the changed states
         return httpx.Response(404, json={"message": "Entity not found."})
 
@@ -252,6 +253,64 @@ def test_create_event_error_is_reported():
     ha, _ = make(fake)
     with pytest.raises(HomeAssistantError):
         ha.create_event("calendar.family", NewEvent("x", DAY_START, DAY_END))
+
+
+def test_get_todo_items_parses_service_response():
+    ha, fake = make()
+    items = ha.get_todo_items("todo.shopping_list")
+    request = fake.requests[0]
+    assert request.url.path == "/api/services/todo/get_items"
+    assert "return_response" in str(request.url)
+    assert json.loads(request.content) == {
+        "entity_id": "todo.shopping_list",
+        "status": ["needs_action", "completed"],
+    }
+    assert [(i.uid, i.summary, i.status) for i in items] == [
+        ("a1b2c3", "Milk", "needs_action"),
+        ("d4e5f6", "Eggs", "completed"),
+        ("0789ab", "Birthday candles", "needs_action"),
+    ]
+    assert items[2].description == "For Tempe" and items[2].due == date(2026, 12, 10)
+
+
+def test_get_todo_items_missing_list_is_an_error():
+    ha, _ = make()
+    with pytest.raises(HomeAssistantError, match="no items"):
+        ha.get_todo_items("todo.nope")
+
+
+@pytest.mark.parametrize(
+    ("call", "service", "body"),
+    [
+        (
+            lambda ha: ha.add_todo_item("todo.shopping_list", "Tea"),
+            "add_item",
+            {"entity_id": "todo.shopping_list", "item": "Tea"},
+        ),
+        (
+            lambda ha: ha.set_todo_status("todo.shopping_list", "a1b2c3", "completed"),
+            "update_item",
+            {"entity_id": "todo.shopping_list", "item": "a1b2c3", "status": "completed"},
+        ),
+        (
+            lambda ha: ha.remove_todo_item("todo.shopping_list", "a1b2c3"),
+            "remove_item",
+            {"entity_id": "todo.shopping_list", "item": "a1b2c3"},
+        ),
+        (
+            lambda ha: ha.remove_completed_todo_items("todo.shopping_list"),
+            "remove_completed_items",
+            {"entity_id": "todo.shopping_list"},
+        ),
+    ],
+)
+def test_todo_writes_post_service_calls(call, service, body):
+    ha, fake = make()
+    call(ha)
+    (request,) = fake.requests
+    assert request.method == "POST"
+    assert request.url.path == f"/api/services/todo/{service}"
+    assert json.loads(request.content) == body
 
 
 def test_service_calls_not_available_yet():

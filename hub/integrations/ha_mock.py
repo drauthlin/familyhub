@@ -217,6 +217,10 @@ class MockHomeAssistant:
         self._check_online()
         self._todos[list_id] = [i for i in self._todos.get(list_id, []) if i.uid != uid]
 
+    def remove_completed_todo_items(self, list_id: str) -> None:
+        self._check_online()
+        self._todos[list_id] = [i for i in self._todos.get(list_id, []) if i.status != "completed"]
+
     def call_service(self, domain: str, service: str, data: dict) -> dict | None:
         self._check_online()
         self.service_calls.append((domain, service, dict(data)))

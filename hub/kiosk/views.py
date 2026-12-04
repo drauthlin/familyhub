@@ -33,7 +33,7 @@ MAX_AGENDA_ROWS = 8  # what fits at 1920x1080 without scrolling
 MAX_PERSON_ROWS = 6
 
 
-def _base_context() -> dict:
+def base_context() -> dict:
     return {
         "household_name": settings.HOUSEHOLD_NAME,
         "time_zone": settings.TIME_ZONE,
@@ -42,7 +42,7 @@ def _base_context() -> dict:
     }
 
 
-def _screen_context(now) -> dict:
+def screen_context(now) -> dict:
     """Clock and night-mode values shared by every full kiosk page."""
     hm, period = format_time(now).split(" ")
     return {
@@ -82,8 +82,8 @@ def family_view(request):
     end_session(request)  # the family view is always the shared screen
     now = clock.local_now()
     context = {
-        **_base_context(),
-        **_screen_context(now),
+        **base_context(),
+        **screen_context(now),
         **_agenda_context(now),
         **_weather_context(),
         "profiles": Profile.objects.filter(is_active=True),
@@ -95,7 +95,7 @@ def family_view(request):
 @kiosk_device_required
 def agenda_partial(request):
     """HTMX fragment: just the agenda panel, refreshed on a timer."""
-    context = {**_base_context(), **_agenda_context(clock.local_now())}
+    context = {**base_context(), **_agenda_context(clock.local_now())}
     return render(request, "kiosk/family.html#agenda", context)
 
 
@@ -103,7 +103,7 @@ def agenda_partial(request):
 @kiosk_device_required
 def weather_partial(request):
     """HTMX fragment: just the weather tile, refreshed on a slower timer."""
-    context = {**_base_context(), **_weather_context()}
+    context = {**base_context(), **_weather_context()}
     return render(request, "kiosk/family.html#weather", context)
 
 
@@ -130,7 +130,7 @@ def _week_context(request) -> dict:
 @kiosk_device_required
 def week_view(request):
     now = clock.local_now()
-    context = {**_base_context(), **_screen_context(now), **_week_context(request)}
+    context = {**base_context(), **screen_context(now), **_week_context(request)}
     return render(request, "kiosk/week.html", context)
 
 
@@ -138,7 +138,7 @@ def week_view(request):
 @kiosk_device_required
 def week_partial(request):
     """HTMX fragment: the week grid, for arrows and the refresh timer."""
-    return render(request, "kiosk/week.html#grid", {**_base_context(), **_week_context(request)})
+    return render(request, "kiosk/week.html#grid", {**base_context(), **_week_context(request)})
 
 
 # --- PIN switching -------------------------------------------------------------
@@ -191,8 +191,8 @@ def person_view(request):
     agenda = build_today_agenda(get_adapter(), now)
     mine = [i for i in agenda.items if i.owner_slug in (profile.slug, None)]
     context = {
-        **_base_context(),
-        **_screen_context(now),
+        **base_context(),
+        **screen_context(now),
         "profile": profile,
         "agenda": agenda,
         "items": mine[:MAX_PERSON_ROWS],
@@ -247,8 +247,8 @@ def add_event_view(request):
             return redirect(f"{reverse('kiosk:week')}?w={offset}")
 
     context = {
-        **_base_context(),
-        **_screen_context(now),
+        **base_context(),
+        **screen_context(now),
         "profile": profile,
         "form": form,
         "error": error,

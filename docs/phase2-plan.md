@@ -241,3 +241,14 @@ Fits the current design: the kiosk styles are driven by CSS variables, so a them
 - **Swipe between screens (near term).** The kiosk becomes a set of full-screen pages: Home (today), Week calendar, Lists, Chores. Swipe left and right, with dot indicators and large arrow buttons (no gesture-only navigation, because of the 56px touch-target rule). Built with CSS scroll-snap and a few lines of JS; no new dependency. Idle timeout returns to Home. Suggested as a small milestone once the week view (milestone 6) exists, so there is a second page to swipe to.
 - **Customizable layout (later phase).** Pages made of widgets (clock, weather, agenda, chores, shopping list, notes, photos, countdowns) placed on a grid. Parents choose which pages exist, their order, and which widgets each holds, in the admin view; the layout is stored in Postgres. New widgets are small Django template partials registered in one place, so the app stays expandable without a front-end framework.
 - **Per-person home screens (later phase).** After PIN switching, each person can get their own page set (for example, kids see big chore cards first).
+
+### Discord (proposed, needs Scott's go-ahead)
+
+The family coordinates on Discord and already uses a Claude bot there for the shopping list. ADR 0003 keeps the list in an HA to-do entity so the bot and the kiosk share it. Options for connecting, smallest first:
+
+1. **Bot talks to HA directly (recommended first step).** Point the existing bot at `todo.shopping_list` through HA's REST API with its own HA user and token. If the bot is Claude-based, HA's Model Context Protocol Server integration can expose HA's Assist tools to it, including adding items to to-do lists. No code or network change in this repo; this milestone is docs plus a short how-to for the bot ("add milk", "what's on the list", "check off eggs").
+2. **Hub posts to Discord through HA.** HA's Discord integration provides a `notify` action. The hub could ask HA to post things like "Brian added a sleepover on Saturday" or a morning agenda. The hub still only talks to HA, but it is a new outbound path, so it needs approval.
+3. **Hub API for the bot.** A small token-protected endpoint (`/api/lists/shopping`) the bot calls instead of HA. Only worth it if the bot later needs hub-only data (chores, points, notes). Needs TLS (milestone 14) and a bot credential.
+4. **Hub runs its own Discord bot.** Not recommended: a second bot, a new outbound connection and a new dependency.
+
+Open question for Scott: where does the bot keep the shopping list today? If it has its own list, we pick one source of truth and move the items once.

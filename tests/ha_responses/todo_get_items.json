@@ -1,0 +1,12 @@
+{
+  "changed_states": [],
+  "service_response": {
+    "todo.shopping_list": {
+      "items": [
+        {"summary": "Milk", "uid": "a1b2c3", "status": "needs_action"},
+        {"summary": "Eggs", "uid": "d4e5f6", "status": "completed"},
+        {"summary": "Birthday candles", "uid": "0789ab", "status": "needs_action", "description": "For Tempe", "due": "2026-12-10"}
+      ]
+    }
+  }
+}
