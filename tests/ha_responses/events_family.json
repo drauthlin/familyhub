@@ -1,0 +1,5 @@
+[
+  {"summary": "Early release from school", "start": {"date": "2026-12-02"}, "end": {"date": "2026-12-03"}, "uid": "abc123@google.com"},
+  {"summary": "Camp Quest board call", "start": {"dateTime": "2026-12-02T19:00:00-05:00"}, "end": {"dateTime": "2026-12-02T20:00:00-05:00"}, "description": "Zoom link in invite", "location": ""},
+  {"summary": "Dentist [Tempe]", "start": {"dateTime": "2026-12-02T16:00:00-05:00"}, "end": {"dateTime": "2026-12-02T17:00:00-05:00"}, "location": "Main St Dental", "uid": "def456@google.com", "recurrence_id": null, "rrule": null}
+]

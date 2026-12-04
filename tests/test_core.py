@@ -2,7 +2,6 @@ import pytest
 from django.core.exceptions import ImproperlyConfigured
 
 from config.env import env_bool, env_list
-from hub.integrations import homeassistant
 from hub.integrations.homeassistant import HomeAssistantAdapter, get_adapter
 
 
@@ -40,13 +39,6 @@ def test_get_adapter_returns_mock_implementing_interface():
     assert isinstance(adapter, HomeAssistantAdapter)
     assert adapter.health().mode == "mock"
     assert get_adapter() is adapter  # cached
-
-
-def test_live_mode_not_available_yet(settings):
-    settings.HA_MODE = "live"
-    homeassistant.reset_adapter()
-    with pytest.raises(ImproperlyConfigured, match="milestone 3"):
-        get_adapter()
 
 
 def test_unknown_mode_rejected(settings):

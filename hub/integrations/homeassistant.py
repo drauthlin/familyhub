@@ -2,10 +2,10 @@
 
 Every Home Assistant interaction in Family Hub goes through the interface defined
 here. Views and services call `get_adapter()` and never import an implementation
-module (`ha_mock`, and later `ha_live`) directly.
+module (`ha_mock`, `ha_live`) directly.
 
 `HA_MODE=mock` (the default) serves fixture data so the whole app runs without
-Home Assistant. `HA_MODE=live` arrives in milestone 3.
+Home Assistant. `HA_MODE=live` uses the REST API at HA_URL with HA_TOKEN.
 """
 
 from __future__ import annotations
@@ -114,11 +114,12 @@ class HomeAssistantAdapter(Protocol):
 
 
 _mock_singleton: HomeAssistantAdapter | None = None
+_live_singleton: HomeAssistantAdapter | None = None
 
 
 def get_adapter() -> HomeAssistantAdapter:
     """Return the adapter for settings.HA_MODE."""
-    global _mock_singleton
+    global _mock_singleton, _live_singleton
     mode = settings.HA_MODE
     if mode == "mock":
         if _mock_singleton is None:
@@ -127,13 +128,22 @@ def get_adapter() -> HomeAssistantAdapter:
             _mock_singleton = MockHomeAssistant()
         return _mock_singleton
     if mode == "live":
-        raise ImproperlyConfigured(
-            "HA_MODE=live is not available yet (milestone 3). Use HA_MODE=mock."
-        )
+        if _live_singleton is None:
+            if not settings.HA_TOKEN:
+                raise ImproperlyConfigured("HA_MODE=live needs HA_TOKEN (see docs/ha-setup.md).")
+            from hub.integrations.ha_live import LiveHomeAssistant
+
+            _live_singleton = LiveHomeAssistant(
+                settings.HA_URL, settings.HA_TOKEN, timeout=settings.HA_TIMEOUT_SECONDS
+            )
+        return _live_singleton
     raise ImproperlyConfigured(f"Unknown HA_MODE {mode!r}; expected 'mock' or 'live'.")
 
 
 def reset_adapter() -> None:
     """Drop the cached adapter (tests, settings changes)."""
-    global _mock_singleton
+    global _mock_singleton, _live_singleton
+    if _live_singleton is not None:
+        _live_singleton.close()
     _mock_singleton = None
+    _live_singleton = None

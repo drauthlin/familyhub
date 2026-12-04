@@ -1,0 +1,11 @@
+{
+  "changed_states": [],
+  "service_response": {
+    "weather.home": {
+      "forecast": [
+        {"condition": "partlycloudy", "datetime": "2026-12-02T12:00:00-05:00", "precipitation_probability": 20, "temperature": 46.0, "templow": 33.0},
+        {"condition": "rainy", "datetime": "2026-12-03T12:00:00-05:00", "precipitation_probability": 70, "temperature": 44.0, "templow": 36.0}
+      ]
+    }
+  }
+}
