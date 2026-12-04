@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Set up this screen · {{ household_name }}{% endblock %}
+{% block body_class %}kiosk{% endblock %}
+{% block body %}
+<main class="notice-view">
+  <h1>Set up this screen as a family kiosk</h1>
+  <p>Signed in as {{ request.user.get_username }}. This screen will show the family view without signing in. You can revoke it any time in the admin under Kiosk devices.</p>
+  <form method="post" class="enroll-form">
+    {% csrf_token %}
+    <label for="name">Screen name</label>
+    <input id="name" name="name" value="Front door" maxlength="60" required>
+    <button type="submit" class="done-button">Enroll this screen</button>
+  </form>
+  <form method="post" action="{% url 'kiosk:unenroll' %}" class="enroll-form">
+    {% csrf_token %}
+    <button type="submit" class="pin-key pin-cancel">Un-enroll this screen</button>
+  </form>
+</main>
+{% endblock %}

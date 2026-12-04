@@ -13,6 +13,9 @@ from .conftest import NY
 # --- Weather tile ------------------------------------------------------------
 
 
+pytestmark = pytest.mark.usefixtures("household")
+
+
 def test_weather_tile_from_mock():
     tile = build_weather_tile(MockHomeAssistant(), "weather.home")
     assert tile.icon == "⛅"

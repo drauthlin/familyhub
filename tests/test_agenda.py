@@ -8,6 +8,8 @@ from hub.kiosk.agenda import build_today_agenda, format_time
 
 from .conftest import FROZEN_NOW, NY
 
+pytestmark = pytest.mark.usefixtures("household")
+
 
 def agenda_at(moment):
     return build_today_agenda(MockHomeAssistant(now=lambda: moment), moment)

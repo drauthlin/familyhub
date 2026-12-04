@@ -25,6 +25,7 @@ class AgendaItem:
     summary: str
     time_label: str
     who: str
+    owner_slug: str | None  # None for shared/family events
     color: str
     location: str
     all_day: bool
@@ -107,6 +108,7 @@ def build_today_agenda(adapter: HomeAssistantAdapter, now_local: datetime) -> Ag
             summary=summary,
             time_label=_time_label(event, day, day_start, day_end),
             who=who,
+            owner_slug=owner.slug if owner else None,
             color=color,
             location=event.location,
             all_day=event.all_day,

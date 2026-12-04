@@ -3,6 +3,8 @@ import pytest
 from hub.integrations import homeassistant
 from hub.integrations.ha_mock import MockHomeAssistant
 
+pytestmark = pytest.mark.usefixtures("household")
+
 
 @pytest.fixture
 def kiosk_client(client, frozen_now):

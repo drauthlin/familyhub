@@ -1,16 +1,11 @@
-"""Interim person directory for colors and names.
+"""Person directory for names and colors, backed by Profile."""
 
-Until the Profile model lands (milestone 4), the kiosk reads the household from
-the people fixture. Milestone 4 replaces `person_directory()` with a query on
-Profile; callers do not change.
-"""
-
-import json
 from dataclasses import dataclass
-from functools import cache
 from pathlib import Path
 
 PEOPLE_FILE = Path(__file__).resolve().parent.parent / "integrations" / "fixtures" / "people.json"
+
+FAMILY_COLOR = "#475569"  # shared/family events
 
 
 @dataclass(frozen=True)
@@ -25,7 +20,7 @@ class Person:
 @dataclass(frozen=True)
 class Directory:
     people: tuple[Person, ...]
-    family_color: str
+    family_color: str = FAMILY_COLOR
 
     def by_name(self, name: str) -> Person | None:
         wanted = name.strip().casefold()
@@ -35,17 +30,17 @@ class Directory:
         return next((p for p in self.people if p.calendar == entity_id), None)
 
 
-@cache
 def person_directory() -> Directory:
-    data = json.loads(PEOPLE_FILE.read_text(encoding="utf-8"))
+    from hub.profiles.models import Profile
+
     people = tuple(
         Person(
-            slug=p["slug"],
-            name=p["name"],
-            color=p["color"],
-            avatar=p["avatar"],
-            calendar=p.get("calendar"),
+            slug=p.slug,
+            name=p.display_name,
+            color=p.color,
+            avatar=p.avatar,
+            calendar=p.calendar_entity or None,
         )
-        for p in data["people"]
+        for p in Profile.objects.filter(is_active=True)
     )
-    return Directory(people=people, family_color=data["family_color"])
+    return Directory(people=people)

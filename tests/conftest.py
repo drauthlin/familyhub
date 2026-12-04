@@ -2,6 +2,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import pytest
+from django.core.management import call_command
 
 from hub.integrations import homeassistant
 
@@ -15,6 +16,8 @@ FROZEN_NOW = datetime(2026, 12, 2, 10, 30, tzinfo=NY)
 def _mock_ha(settings):
     """Every test runs against the mock adapter with the household time zone."""
     settings.HA_MODE = "mock"
+    settings.KIOSK_REQUIRE_DEVICE = False  # device tests turn it on explicitly
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # fast tests
     settings.TIME_ZONE = "America/New_York"
     # Tests do not run collectstatic, so skip the hashed-manifest lookup.
     settings.STORAGES = {
@@ -31,3 +34,12 @@ def frozen_now(monkeypatch):
     """Freeze hub.core.clock at FROZEN_NOW (no time-mocking dependency needed)."""
     monkeypatch.setattr("hub.core.clock.now", lambda: FROZEN_NOW)
     return FROZEN_NOW
+
+
+@pytest.fixture
+def household(db):
+    """The seven household profiles from the people fixture, all with PIN 1234."""
+    call_command("seed_profiles", "--dev-pins", stdout=open("/dev/null", "w"))  # noqa: SIM115
+    from hub.profiles.models import Profile
+
+    return {p.slug: p for p in Profile.objects.all()}

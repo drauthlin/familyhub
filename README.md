@@ -14,6 +14,18 @@ Open <http://localhost:8000/> (the kiosk family view) or <http://localhost:8000/
 
 To use the real Home Assistant, follow [docs/ha-setup.md](docs/ha-setup.md) and set `HA_MODE=live` with `HA_TOKEN` in `.env`.
 
+## People, PINs and kiosk screens
+
+On start the app creates any missing household profiles from `hub/integrations/fixtures/people.json`; it never overwrites changes made in the admin. In mock mode every profile without a PIN gets the dev PIN `1234`. Tap a person on the family view and enter their PIN to open their view; kids return to the family view after 2 minutes idle, parents after 5. Five wrong PINs lock that person for 5 minutes. See [ADR 0002](docs/decisions/0002-kiosk-trust-and-pins.md).
+
+Parents manage profiles and set real PINs in the Django admin at `/admin/`. Create the first parent login once:
+
+```sh
+docker compose run --rm web python manage.py createsuperuser
+```
+
+With `DJANGO_DEBUG=0` (production), kiosk pages only work on an enrolled screen. On the kiosk, sign in at `/admin/`, open `/kiosk/enroll`, name the screen and enroll it; you can then sign out. Revoke screens in the admin under Kiosk devices.
+
 ## Tests and lint
 
 ```sh
@@ -45,5 +57,6 @@ Night mode dims the screen from `KIOSK_NIGHT_START` to `KIOSK_NIGHT_END` (defaul
 | `hub/integrations/ha_mock.py` | Mock adapter; fixtures in `hub/integrations/fixtures/` |
 | `hub/integrations/ha_live.py` | Live adapter (HA REST API); contract-tested against `tests/ha_responses/` |
 | `hub/core/` | Clock and health check |
-| `hub/kiosk/` | Family view (clock, weather, today's agenda, night mode) |
+| `hub/kiosk/` | Family and person views, PIN pad, night mode, kiosk device enrollment |
+| `hub/profiles/` | Profile model, PIN hashing and lockout, `seed_profiles` command |
 | `static/vendor/` | Vendored HTMX (no CDNs) |

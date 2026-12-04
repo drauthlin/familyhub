@@ -5,6 +5,13 @@ set -e
 # like `docker compose run --rm web pytest`.
 if [ "$1" = "uvicorn" ]; then
   python manage.py migrate --noinput
+  # Create any missing household profiles (never overwrites admin edits).
+  # In mock mode, profiles without a PIN get the dev PIN 1234.
+  if [ "${HA_MODE:-mock}" = "mock" ]; then
+    python manage.py seed_profiles --dev-pins
+  else
+    python manage.py seed_profiles
+  fi
 fi
 
 exec "$@"
