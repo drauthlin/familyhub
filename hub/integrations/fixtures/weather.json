@@ -1,0 +1,5 @@
+{
+  "entities": {
+    "weather.home": {"condition": "partlycloudy", "temperature": 41, "unit": "°F", "high": 46, "low": 33, "precip_chance": 20}
+  }
+}

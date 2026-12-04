@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block head %}<script src="{% static 'js/clock.js' %}" defer></script>{% endblock %}
+{% block body_class %}kiosk{% endblock %}
+
+{% block body %}
+<main class="family-view">
+  <header class="topbar">
+    <h1 class="household">{{ household_name }}</h1>
+  </header>
+
+  <section class="clock-panel" aria-label="Clock">
+    <div class="clock" data-clock data-tz="{{ time_zone }}">
+      <time class="clock-time"><span data-clock-hm>{{ initial_hm }}</span><span class="clock-period" data-clock-period>{{ initial_period }}</span></time>
+      <p class="clock-date" data-clock-date>{{ now|date:"l, F j" }}</p>
+    </div>
+  </section>
+
+  {% partialdef agenda inline %}
+  <section class="agenda-panel" id="agenda" aria-label="Today's agenda"
+           hx-get="{% url 'kiosk:agenda' %}"
+           hx-trigger="every {{ refresh_seconds }}s"
+           hx-swap="outerHTML">
+    <h2 class="panel-title">Today</h2>
+
+    {% if agenda.error %}
+      <p class="agenda-error" role="status">⚠️ {{ agenda.error }}</p>
+    {% elif not agenda.items %}
+      <p class="agenda-empty">Nothing on the calendar today 🎉</p>
+    {% else %}
+      <ol class="agenda-list">
+        {% for item in visible_items %}
+          <li class="agenda-item{% if item.is_past %} is-past{% endif %}{% if item.is_now %} is-now{% endif %}{% if item.all_day %} is-all-day{% endif %}"
+              style="--who: {{ item.color }}">
+            <span class="agenda-time">{{ item.time_label }}</span>
+            <span class="agenda-summary">
+              {{ item.summary }}
+              {% if item.location %}<span class="agenda-location">{{ item.location }}</span>{% endif %}
+            </span>
+            <span class="agenda-who"><span class="who-dot" aria-hidden="true"></span>{{ item.who }}</span>
+            {% if item.is_now %}<span class="now-badge">Now</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+      {% if hidden_count %}<p class="agenda-more">+ {{ hidden_count }} more</p>{% endif %}
+    {% endif %}
+  </section>
+  {% endpartialdef %}
+</main>
+{% endblock %}

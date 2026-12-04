@@ -1,0 +1,200 @@
+/* Family Hub kiosk styles. Target: 1920x1080 landscape touch, readable at 6 ft. */
+
+:root {
+  --bg: #0b1220;
+  --panel: #131c2e;
+  --panel-edge: #22304a;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --warn: #fbbf24;
+  --radius: 20px;
+  --touch-min: 56px; /* CLAUDE.md: touch targets at least 56px */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+body.kiosk {
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+/* --- Layout ---------------------------------------------------------- */
+.family-view {
+  display: grid;
+  grid-template-columns: 720px 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 32px;
+  width: 100vw;
+  height: 100vh;
+  max-width: 1920px;
+  max-height: 1080px;
+  margin: 0 auto;
+  padding: 40px 48px;
+}
+
+.topbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--touch-min);
+}
+
+.household {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+}
+
+/* --- Clock ----------------------------------------------------------- */
+.clock-panel {
+  display: flex;
+  align-items: center;
+  background: var(--panel);
+  border: 2px solid var(--panel-edge);
+  border-radius: var(--radius);
+  padding: 48px;
+}
+
+.clock-time {
+  display: block;
+  font-size: 168px;
+  line-height: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.clock-period {
+  margin-left: 20px;
+  font-size: 64px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+.clock-date {
+  margin: 24px 0 0;
+  font-size: 52px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* --- Agenda ---------------------------------------------------------- */
+.agenda-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--panel);
+  border: 2px solid var(--panel-edge);
+  border-radius: var(--radius);
+  padding: 36px 40px;
+  overflow: hidden;
+}
+
+.panel-title {
+  margin: 0 0 20px;
+  font-size: 44px;
+  font-weight: 700;
+}
+
+.agenda-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.agenda-item {
+  --who: #475569;
+  display: grid;
+  grid-template-columns: 300px 1fr auto auto;
+  align-items: center;
+  gap: 24px;
+  min-height: 88px;
+  padding: 12px 24px 12px 28px;
+  background: #0f1829;
+  border-radius: 14px;
+  border-left: 14px solid var(--who);
+}
+
+.agenda-time {
+  font-size: 30px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.agenda-summary {
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.agenda-location {
+  display: block;
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.agenda-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.who-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--who);
+}
+
+.agenda-item.is-past { opacity: 0.45; }
+
+.agenda-item.is-now {
+  background: #13233d;
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.now-badge {
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #04111d;
+  font-size: 24px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.agenda-empty,
+.agenda-error,
+.agenda-more {
+  margin: 8px 0 0;
+  font-size: 34px;
+  color: var(--muted);
+}
+
+.agenda-error { color: var(--warn); }

@@ -1,0 +1,11 @@
+{
+  "_comment": "Seed data for the Chore model (milestone 10). Chores live in Postgres, not HA. weekdays: 0=Mon..6=Sun.",
+  "chores": [
+    {"title": "Feed the cat", "icon": "🐈", "points": 2, "recurrence": "daily", "assignees": ["elias"]},
+    {"title": "Unload dishwasher", "icon": "🍽️", "points": 3, "recurrence": "daily", "assignees": ["aiden", "brian"], "rotation": true},
+    {"title": "Make bed", "icon": "🛏️", "points": 1, "recurrence": "daily", "assignees": ["tempe", "mat"]},
+    {"title": "Take out trash and recycling", "icon": "🗑️", "points": 3, "recurrence": "weekly", "weekdays": [1], "assignees": ["brian"]},
+    {"title": "Clean bathroom sink", "icon": "🧽", "points": 5, "recurrence": "weekly", "weekdays": [5], "assignees": ["aiden"]},
+    {"title": "Water plants", "icon": "🪴", "points": 2, "recurrence": "weekly", "weekdays": [0, 3], "assignees": ["tempe"]}
+  ]
+}

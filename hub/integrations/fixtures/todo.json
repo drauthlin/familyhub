@@ -1,0 +1,16 @@
+{
+  "lists": {
+    "todo.shopping_list": [
+      {"uid": "shop-01", "summary": "Milk (2 gal)", "status": "needs_action"},
+      {"uid": "shop-02", "summary": "Eggs", "status": "needs_action"},
+      {"uid": "shop-03", "summary": "Bananas", "status": "needs_action"},
+      {"uid": "shop-04", "summary": "Peanut butter", "status": "needs_action"},
+      {"uid": "shop-05", "summary": "Bread", "status": "needs_action"},
+      {"uid": "shop-06", "summary": "Apples", "status": "needs_action"},
+      {"uid": "shop-07", "summary": "Cereal", "status": "needs_action"},
+      {"uid": "shop-08", "summary": "Chicken thighs", "status": "needs_action"},
+      {"uid": "shop-09", "summary": "Rice", "status": "completed"},
+      {"uid": "shop-10", "summary": "Paper towels", "status": "completed"}
+    ]
+  }
+}
