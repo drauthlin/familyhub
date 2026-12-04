@@ -1,8 +1,12 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block head %}<script src="{% static 'js/clock.js' %}" defer></script>{% endblock %}
-{% block body_class %}kiosk{% endblock %}
+{% block head %}
+  <script src="{% static 'js/clock.js' %}" defer></script>
+  <script src="{% static 'js/night.js' %}" defer></script>
+{% endblock %}
+{% block body_class %}kiosk{% if is_night %} is-night{% endif %}{% endblock %}
+{% block body_attrs %}data-tz="{{ time_zone }}" data-night-start="{{ night_start }}" data-night-end="{{ night_end }}" data-wake-seconds="{{ wake_seconds }}"{% endblock %}
 
 {% block body %}
 <main class="family-view">
@@ -15,6 +19,23 @@
       <time class="clock-time"><span data-clock-hm>{{ initial_hm }}</span><span class="clock-period" data-clock-period>{{ initial_period }}</span></time>
       <p class="clock-date" data-clock-date>{{ now|date:"l, F j" }}</p>
     </div>
+
+    {% partialdef weather inline %}
+    <div class="weather" id="weather" aria-label="Weather"
+         hx-get="{% url 'kiosk:weather' %}"
+         hx-trigger="every {{ weather_refresh_seconds }}s"
+         hx-swap="outerHTML">
+      {% if weather %}
+        <span class="weather-icon" aria-hidden="true">{{ weather.icon }}</span>
+        <div class="weather-body">
+          <p class="weather-now"><span class="weather-temp">{{ weather.temperature }}</span> {{ weather.label }}</p>
+          <p class="weather-detail">{{ weather.high_low }}{% if weather.high_low and weather.precip %} · {% endif %}{{ weather.precip }}</p>
+        </div>
+      {% else %}
+        <p class="weather-unavailable">Weather unavailable</p>
+      {% endif %}
+    </div>
+    {% endpartialdef %}
   </section>
 
   {% partialdef agenda inline %}
@@ -48,4 +69,5 @@
   </section>
   {% endpartialdef %}
 </main>
+<div class="night-overlay" data-night-overlay aria-hidden="true"></div>
 {% endblock %}
