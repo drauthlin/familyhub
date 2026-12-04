@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "hub.core",
     "hub.kiosk",
+    "hub.lists",
     "hub.profiles",
     "hub.audit",
 ]
@@ -131,6 +132,8 @@ KIOSK_WAKE_SECONDS = int(env_str("KIOSK_WAKE_SECONDS", default="60"))
 # ADR 0002: kiosk pages need an enrolled screen (or a signed-in parent). On by
 # default whenever DEBUG is off.
 KIOSK_REQUIRE_DEVICE = env_bool("KIOSK_REQUIRE_DEVICE", default=not DEBUG)
+# HA to-do entity for the shopping list (ADR 0003)
+SHOPPING_LIST_ENTITY = env_str("SHOPPING_LIST_ENTITY", default="todo.shopping_list")
 # The shared calendar kids can add events to (tagged with their name).
 KIOSK_FAMILY_CALENDAR = env_str("KIOSK_FAMILY_CALENDAR", default="calendar.family")
 # First day of the week view: "sunday" (default) or "monday".

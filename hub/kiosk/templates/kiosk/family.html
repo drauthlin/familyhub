@@ -13,7 +13,10 @@
 <main class="family-view">
   <header class="topbar">
     <h1 class="household">{{ household_name }}</h1>
-    <a class="nav-button" href="{% url 'kiosk:week' %}">📅 Week</a>
+    <nav class="topbar-nav">
+      <a class="nav-button" href="{% url 'lists:shopping' %}">🛒 Shopping</a>
+      <a class="nav-button" href="{% url 'kiosk:week' %}">📅 Week</a>
+    </nav>
   </header>
 
   <section class="clock-panel" aria-label="Clock">

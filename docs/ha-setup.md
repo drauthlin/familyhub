@@ -43,12 +43,21 @@ Family Hub reads one `weather.*` entity: its state for current conditions and `w
 - HA's default Met.no integration usually creates `weather.forecast_home`. Set `HA_WEATHER_ENTITY=weather.forecast_home` in `.env`, or rename the entity to `weather.home`.
 - Any weather integration that supports daily forecasts works.
 
-## 4. Network
+## 4. Shopping list
+
+The kiosk's shopping list is an HA to-do entity ([ADR 0003](decisions/0003-lists.md)).
+
+1. **Settings → Devices & services → Add integration → Shopping List.** This creates `todo.shopping_list`. Or use a Google Tasks list through the Google Tasks integration.
+2. If you use another entity, set `SHOPPING_LIST_ENTITY` in `.env`.
+3. The `hub-service` user needs no extra permission: non-admin HA users can call `todo.*` actions.
+4. Other tools (the HA app, Assist, a Discord bot with its own HA token) see the same list.
+
+## 5. Network
 
 - The `web` container must reach `192.168.20.11:8123`. OrbStack containers reach the LAN by default; if HA runs in a UTM VM on the same Mac, use the VM's bridged address, not `localhost`.
 - Family Hub only connects to `HA_URL`. No other outbound calls.
 
-## 5. Check it
+## 6. Check it
 
 ```sh
 docker compose up -d --build

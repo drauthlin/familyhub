@@ -4,8 +4,9 @@ Imported only by hub.integrations.homeassistant.get_adapter(). Talks to exactly
 one host: settings.HA_URL. The token is sent only as an Authorization header
 and must never appear in logs, exceptions or responses.
 
-Reads: health, calendars, events, weather. Writes: calendar events
-(milestone 7). To-do lists arrive with milestone 8.
+Reads: health, calendars, events, weather, to-do items. Writes: calendar
+events (calendar.create_event) and to-do items (todo.* services). Other
+services (screen time) wait for Phase 3.
 """
 
 from __future__ import annotations
@@ -180,12 +181,7 @@ class LiveHomeAssistant:
             precip_chance=precip,
         )
 
-    # --- Writes: not in milestone 3 -------------------------------------------
-    def _not_yet(self, what: str, milestone: int):
-        raise HomeAssistantError(
-            f"{what} is not available in live mode until milestone {milestone}"
-        )
-
+    # --- Writes ----------------------------------------------------------------
     def create_event(self, calendar_id: str, event: NewEvent) -> None:
         """calendar.create_event. All-day events use dates with an exclusive end."""
         data: dict = {"entity_id": calendar_id, "summary": event.summary}
@@ -201,17 +197,54 @@ class LiveHomeAssistant:
             data["location"] = event.location
         self._request("POST", "/api/services/calendar/create_event", json=data)
 
+    # --- To-do lists (todo.* services) ---------------------------------------
     def get_todo_items(self, list_id: str) -> list[TodoItem]:
-        self._not_yet("To-do lists", 8)
+        """todo.get_items for both open and completed items, in HA's order."""
+        body = self._request(
+            "POST",
+            "/api/services/todo/get_items?return_response",
+            json={"entity_id": list_id, "status": ["needs_action", "completed"]},
+        )
+        try:
+            raw_items = body["service_response"][list_id]["items"]
+        except (KeyError, TypeError) as exc:
+            raise HomeAssistantError(f"HA sent no items for {list_id}") from exc
+        items = []
+        for raw in raw_items:
+            due = None
+            if raw.get("due"):
+                try:
+                    due = date.fromisoformat(str(raw["due"])[:10])
+                except ValueError:
+                    due = None
+            items.append(
+                TodoItem(
+                    uid=str(raw.get("uid", "")),
+                    summary=raw.get("summary", ""),
+                    status="completed" if raw.get("status") == "completed" else "needs_action",
+                    description=raw.get("description") or "",
+                    due=due,
+                )
+            )
+        return items
+
+    def _todo_call(self, service: str, data: dict) -> None:
+        self._request("POST", f"/api/services/todo/{service}", json=data)
 
     def add_todo_item(self, list_id: str, summary: str, description: str = "") -> None:
-        self._not_yet("To-do lists", 8)
+        data = {"entity_id": list_id, "item": summary}
+        if description:
+            data["description"] = description
+        self._todo_call("add_item", data)
 
     def set_todo_status(self, list_id: str, uid: str, status: TodoStatus) -> None:
-        self._not_yet("To-do lists", 8)
+        self._todo_call("update_item", {"entity_id": list_id, "item": uid, "status": status})
 
     def remove_todo_item(self, list_id: str, uid: str) -> None:
-        self._not_yet("To-do lists", 8)
+        self._todo_call("remove_item", {"entity_id": list_id, "item": uid})
+
+    def remove_completed_todo_items(self, list_id: str) -> None:
+        self._todo_call("remove_completed_items", {"entity_id": list_id})
 
     def call_service(self, domain: str, service: str, data: dict) -> dict | None:
         raise HomeAssistantError("Service calls are not available until Phase 3")

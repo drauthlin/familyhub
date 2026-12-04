@@ -635,3 +635,110 @@ button { font: inherit; color: inherit; }
   animation: toast-out 0.6s ease 5s forwards;
 }
 @keyframes toast-out { to { opacity: 0; visibility: hidden; } }
+
+/* --- Shopping list --------------------------------------------------------- */
+.list-view {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 24px;
+  width: 100vw;
+  height: 100vh;
+  max-width: 1920px;
+  max-height: 1080px;
+  margin: 0 auto;
+  padding: 28px 40px;
+}
+
+.shopping {
+  display: grid;
+  grid-template-columns: 700px 1fr;
+  gap: 32px;
+  min-height: 0;
+}
+
+.shopping-add,
+.shopping-items {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px 32px;
+  background: var(--panel);
+  border-radius: var(--radius);
+  min-height: 0;
+}
+
+.shopping-items { overflow-y: auto; }
+.shopping-add .chip-row form { display: contents; }
+
+.add-row { display: flex; gap: 16px; }
+.add-row input {
+  flex: 1;
+  min-height: 96px;
+  padding: 0 24px;
+  border: 2px solid var(--panel-edge);
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 36px;
+}
+
+.item-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list-item form { display: flex; gap: 10px; }
+
+.item-check {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 88px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--bg);
+  text-align: left;
+  cursor: pointer;
+}
+
+.check-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border: 3px solid var(--muted);
+  border-radius: 12px;
+  font-size: 36px;
+  font-weight: 800;
+}
+
+.item-text { font-size: 36px; font-weight: 600; }
+
+.item-remove {
+  flex: none;
+  width: 88px;
+  min-height: 88px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 34px;
+  cursor: pointer;
+}
+
+.list-item.is-done .item-text { text-decoration: line-through; color: var(--muted); }
+.list-item.is-done .check-box { border-color: #16a34a; background: #16a34a; color: #fff; }
+.clear-row { display: flex; justify-content: flex-end; margin-top: auto; }
+
+.topbar-nav { display: flex; gap: 20px; }
+.add-row input { min-width: 0; }
+.add-row .done-button { min-width: 160px; padding: 0 28px; }

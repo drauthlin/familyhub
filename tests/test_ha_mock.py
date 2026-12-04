@@ -82,6 +82,8 @@ def test_shopping_list_round_trip(ha):
     assert ha.get_todo_items("todo.shopping_list")[-1].status == "completed"
     ha.remove_todo_item("todo.shopping_list", new.uid)
     assert len(ha.get_todo_items("todo.shopping_list")) == 10
+    ha.remove_completed_todo_items("todo.shopping_list")
+    assert all(i.status == "needs_action" for i in ha.get_todo_items("todo.shopping_list"))
 
 
 def test_weather(ha):
