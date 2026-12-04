@@ -210,3 +210,33 @@ All tables have `created_at` / `updated_at`. Timestamps are UTC.
 2. Which calendars actually exist in HA today, beyond `calendar.family`? Do kids have their own?
 3. Is the `[Name]` tag convention OK for linking family events to a kid?
 4. Colors and avatars above: placeholders; the kids may want to pick.
+
+## Roadmap: ideas for later (not in the Phase 2 milestones)
+
+Added 2026-12-04 from Scott's requests. Each gets its own plan (and an ADR where it is an architecture choice) before it is built.
+
+### Google Calendar
+
+Already supported by design, with no Google code in this repo. HA's Google Calendar integration turns each Google calendar into a `calendar.*` entity, and this app reads and creates events through those entities (CLAUDE.md: calendars come from HA, not Google APIs). The work is HA setup plus docs:
+
+- Add the Google Calendar integration in HA (a Google Cloud OAuth client, done once in HA).
+- Name the entities `calendar.family`, `calendar.scott`, `calendar.kathleen`, and so on, or map them per profile in milestone 4.
+- Event creation (milestone 7) writes through `calendar.create_event`, which HA passes on to Google.
+- HA's Google Tasks integration exposes Google Tasks lists as `todo.*` entities, which makes it an option for the shopping list in ADR 0003.
+- Deliverable: `docs/ha-setup.md`, written alongside milestone 3 (live adapter).
+
+### Themes for holidays, events and seasons
+
+Fits the current design: the kiosk styles are driven by CSS variables, so a theme is a named set of variables (background, panel, accent) plus optional decorations (an emoji or small SVG motif in the header).
+
+- Theme sources: seasons, holidays the family chooses to mark, and personal events (birthdays from profiles, first day of school, Camp Quest week).
+- Selection: automatic by date range, with a manual override in the parent admin view.
+- Rules: per-person colors never change with the theme (CLAUDE.md), contrast stays readable at 6 feet, and night mode still dims over any theme.
+- No new dependencies; theme definitions live in the database or a JSON file.
+- Suggested slot: Phase 2.5, after the parent admin view (milestone 12), since overrides need admin.
+
+### Customizable screens and swiping between pages
+
+- **Swipe between screens (near term).** The kiosk becomes a set of full-screen pages: Home (today), Week calendar, Lists, Chores. Swipe left and right, with dot indicators and large arrow buttons (no gesture-only navigation, because of the 56px touch-target rule). Built with CSS scroll-snap and a few lines of JS; no new dependency. Idle timeout returns to Home. Suggested as a small milestone once the week view (milestone 6) exists, so there is a second page to swipe to.
+- **Customizable layout (later phase).** Pages made of widgets (clock, weather, agenda, chores, shopping list, notes, photos, countdowns) placed on a grid. Parents choose which pages exist, their order, and which widgets each holds, in the admin view; the layout is stored in Postgres. New widgets are small Django template partials registered in one place, so the app stays expandable without a front-end framework.
+- **Per-person home screens (later phase).** After PIN switching, each person can get their own page set (for example, kids see big chore cards first).
