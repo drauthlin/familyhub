@@ -4,8 +4,8 @@ Imported only by hub.integrations.homeassistant.get_adapter(). Talks to exactly
 one host: settings.HA_URL. The token is sent only as an Authorization header
 and must never appear in logs, exceptions or responses.
 
-Milestone 3 covers reads (health, calendars, events, weather). Writes arrive
-with the features that need them (events: milestone 7, lists: milestone 8).
+Reads: health, calendars, events, weather. Writes: calendar events
+(milestone 7). To-do lists arrive with milestone 8.
 """
 
 from __future__ import annotations
@@ -187,7 +187,19 @@ class LiveHomeAssistant:
         )
 
     def create_event(self, calendar_id: str, event: NewEvent) -> None:
-        self._not_yet("Creating events", 7)
+        """calendar.create_event. All-day events use dates with an exclusive end."""
+        data: dict = {"entity_id": calendar_id, "summary": event.summary}
+        if isinstance(event.start, datetime):
+            data["start_date_time"] = event.start.isoformat()
+            data["end_date_time"] = event.end.isoformat()
+        else:
+            data["start_date"] = event.start.isoformat()
+            data["end_date"] = event.end.isoformat()
+        if event.description:
+            data["description"] = event.description
+        if event.location:
+            data["location"] = event.location
+        self._request("POST", "/api/services/calendar/create_event", json=data)
 
     def get_todo_items(self, list_id: str) -> list[TodoItem]:
         self._not_yet("To-do lists", 8)

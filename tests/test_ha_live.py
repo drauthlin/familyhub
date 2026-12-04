@@ -54,6 +54,8 @@ class FakeHA:
         }
         if path in routes:
             return httpx.Response(200, json=load(routes[path]))
+        if path == "/api/services/calendar/create_event" and request.method == "POST":
+            return httpx.Response(200, json=[])  # HA returns the changed states
         return httpx.Response(404, json={"message": "Entity not found."})
 
 
@@ -216,10 +218,44 @@ def test_missing_token_refused():
         LiveHomeAssistant("http://ha.test:8123", "")
 
 
-def test_writes_not_available_yet():
+def test_create_timed_event_posts_service_call():
     ha, fake = make()
-    with pytest.raises(HomeAssistantError, match="milestone 7"):
+    start = datetime(2026, 12, 5, 16, 0, tzinfo=NY)
+    event = NewEvent("Soccer [Brian]", start, start + timedelta(hours=1), location="Field 3")
+    ha.create_event("calendar.family", event)
+    (request,) = fake.requests
+    assert request.method == "POST"
+    assert request.url.path == "/api/services/calendar/create_event"
+    assert json.loads(request.content) == {
+        "entity_id": "calendar.family",
+        "summary": "Soccer [Brian]",
+        "start_date_time": "2026-12-05T16:00:00-05:00",
+        "end_date_time": "2026-12-05T17:00:00-05:00",
+        "location": "Field 3",
+    }
+
+
+def test_create_all_day_event_uses_dates_with_exclusive_end():
+    ha, fake = make()
+    ha.create_event("calendar.scott", NewEvent("Day off", date(2026, 12, 7), date(2026, 12, 8)))
+    body = json.loads(fake.requests[0].content)
+    assert body == {
+        "entity_id": "calendar.scott",
+        "summary": "Day off",
+        "start_date": "2026-12-07",
+        "end_date": "2026-12-08",
+    }
+
+
+def test_create_event_error_is_reported():
+    fake = FakeHA({"/api/services/calendar/create_event": httpx.Response(400, text="bad")})
+    ha, _ = make(fake)
+    with pytest.raises(HomeAssistantError):
         ha.create_event("calendar.family", NewEvent("x", DAY_START, DAY_END))
+
+
+def test_service_calls_not_available_yet():
+    ha, fake = make()
     with pytest.raises(HomeAssistantError, match="Phase 3"):
         ha.call_service("switch", "turn_off", {})
     assert fake.requests == []  # nothing was sent

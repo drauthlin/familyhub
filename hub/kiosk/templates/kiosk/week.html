@@ -10,6 +10,7 @@
 
 {% block body %}
 <main class="week-view">
+  {% for message in messages %}<p class="toast" role="status" data-toast>✅ {{ message }}</p>{% endfor %}
   {% partialdef grid inline %}
   <div class="week-wrap" id="week-grid"
        hx-get="{% url 'kiosk:week_grid' %}?w={{ offset }}"
