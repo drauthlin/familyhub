@@ -1,12 +1,16 @@
+from datetime import timedelta
+
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from hub import audit
 from hub.core import clock
-from hub.integrations.homeassistant import get_adapter
+from hub.integrations.homeassistant import HomeAssistantError, get_adapter
 from hub.kiosk.access import (
     DEVICE_COOKIE,
     DEVICE_COOKIE_MAX_AGE,
@@ -17,10 +21,11 @@ from hub.kiosk.access import (
     start_session,
 )
 from hub.kiosk.agenda import build_today_agenda, format_time
+from hub.kiosk.events import EventForm
 from hub.kiosk.models import KioskDevice
 from hub.kiosk.night import is_night, parse_hhmm
 from hub.kiosk.weather import build_weather_tile
-from hub.kiosk.week import build_week, clamp_offset
+from hub.kiosk.week import build_week, clamp_offset, week_start_for
 from hub.profiles.models import Profile
 from hub.profiles.pins import verify_pin
 
@@ -195,6 +200,65 @@ def person_view(request):
         "idle_seconds": idle_limit_seconds(profile),
     }
     return render(request, "kiosk/person.html", context)
+
+
+# --- Add an event (written through HA) -----------------------------------------------
+
+
+@require_http_methods(["GET", "POST"])
+@kiosk_device_required
+def add_event_view(request):
+    profile = current_profile(request)
+    if profile is None:
+        return redirect("kiosk:family")
+    now = clock.local_now()
+    adapter = get_adapter()
+    error = ""
+    try:
+        calendars = adapter.list_calendars()
+    except HomeAssistantError:
+        calendars = []
+        error = "The calendar is offline right now. Try again in a minute."
+
+    form = EventForm(request.POST or None, profile=profile, calendars=calendars, today=now.date())
+    if request.method == "POST" and not error and form.is_valid():
+        calendar_id, event = form.to_event(now.tzinfo)
+        try:
+            adapter.create_event(calendar_id, event)
+        except HomeAssistantError:
+            error = "Couldn't save it to the calendar. Please try again."
+        else:
+            audit.record(
+                "event.create",
+                f'Added "{event.summary}" to {calendar_id}',
+                source="kiosk",
+                actor=profile,
+                metadata={
+                    "calendar": calendar_id,
+                    "date": form.cleaned_data["day"].isoformat(),
+                    "all_day": bool(form.cleaned_data.get("all_day")),
+                },
+                request=request,
+            )
+            messages.success(request, f"Added “{form.cleaned_data['title']}”")
+            this_week = week_start_for(now.date(), settings.KIOSK_WEEK_STARTS_ON)
+            event_week = week_start_for(form.cleaned_data["day"], settings.KIOSK_WEEK_STARTS_ON)
+            offset = (event_week - this_week).days // 7
+            return redirect(f"{reverse('kiosk:week')}?w={offset}")
+
+    context = {
+        **_base_context(),
+        **_screen_context(now),
+        "profile": profile,
+        "form": form,
+        "error": error,
+        "no_calendars": not form.fields["calendar"].choices,
+        "family_calendar": settings.KIOSK_FAMILY_CALENDAR,
+        "idle_seconds": idle_limit_seconds(profile),
+        "today": now.date(),
+        "tomorrow": now.date() + timedelta(days=1),
+    }
+    return render(request, "kiosk/add_event.html", context)
 
 
 # --- Device enrollment (ADR 0002) -----------------------------------------------

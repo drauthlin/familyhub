@@ -34,7 +34,7 @@ Family Hub reads every `calendar.*` entity HA exposes. It never calls Google dir
    Colors come from the person who owns the calendar (`hub/integrations/fixtures/people.json` until profiles land in milestone 4). Shared-calendar events can be tagged with a trailing `[Name]`, for example `Dentist [Tempe]`, to show in that person's color.
 4. Calendars Family Hub shouldn't show (holidays, work) can be hidden in HA or left unnamed; profile-based calendar selection comes in milestone 4.
 
-Creating events from the kiosk (milestone 7) uses HA's `calendar.create_event` action, which writes back to Google.
+Creating events from the kiosk uses HA's `calendar.create_event` action, which writes back to Google. The Google Calendar integration must have been set up with **read/write** access (HA asks during setup; read-only calendars reject new events). Parents can add to any calendar; kids can add only to `KIOSK_FAMILY_CALENDAR` (default `calendar.family`), and their name is added as a `[Name]` tag. Every added event is recorded in the audit log as `event.create`.
 
 ## 3. Weather
 

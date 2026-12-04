@@ -7,6 +7,7 @@ app_name = "kiosk"
 urlpatterns = [
     path("", views.family_view, name="family"),
     path("me", views.person_view, name="person"),
+    path("me/event", views.add_event_view, name="add_event"),
     path("week", views.week_view, name="week"),
     path("kiosk/week", views.week_partial, name="week_grid"),
     path("kiosk/agenda", views.agenda_partial, name="agenda"),

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Add event · {{ household_name }}{% endblock %}
+{% block head %}
+  <script src="{% static 'js/night.js' %}" defer></script>
+  <script src="{% static 'js/idle.js' %}" defer></script>
+  <script src="{% static 'js/event_form.js' %}" defer></script>
+{% endblock %}
+{% block body_class %}kiosk person{% if profile.is_kid %} is-kid{% endif %}{% if is_night %} is-night{% endif %}{% endblock %}
+{% block body_attrs %}style="--who: {{ profile.color }}" data-tz="{{ time_zone }}" data-night-start="{{ night_start }}" data-night-end="{{ night_end }}" data-wake-seconds="{{ wake_seconds }}" data-idle-seconds="{{ idle_seconds }}" data-idle-url="{% url 'kiosk:family' %}"{% endblock %}
+
+{% block body %}
+<main class="event-view">
+  <header class="event-bar">
+    <a class="nav-button" href="{% url 'kiosk:person' %}">← Back</a>
+    <h1 class="event-heading">{{ profile.avatar }} Add an event</h1>
+  </header>
+
+  {% if error %}<p class="agenda-error form-alert" role="alert">⚠️ {{ error }}</p>{% endif %}
+
+  {% if no_calendars %}
+    {% if not error %}<p class="agenda-error form-alert" role="status">⚠️ There's no calendar you can add to yet. Ask a parent.</p>{% endif %}
+  {% else %}
+  <form class="event-form" method="post" action="{% url 'kiosk:add_event' %}" data-event-form novalidate>
+    {% csrf_token %}
+
+    <div class="field field-wide">
+      <label for="{{ form.title.id_for_label }}">What is it?</label>
+      <input type="text" name="title" id="{{ form.title.id_for_label }}" maxlength="100"
+             value="{{ form.title.value|default:'' }}" placeholder="Soccer practice" autocomplete="off" required>
+      {% for e in form.title.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+    </div>
+
+    <div class="field">
+      <span class="field-label">Which day?</span>
+      <div class="chip-row">
+        <button type="button" class="chip" data-set-day="{{ today|date:'Y-m-d' }}">Today</button>
+        <button type="button" class="chip" data-set-day="{{ tomorrow|date:'Y-m-d' }}">Tomorrow</button>
+        <input type="date" name="day" id="{{ form.day.id_for_label }}" class="date-input" aria-label="Date"
+               value="{% if form.day.value %}{{ form.day.value|date:'Y-m-d'|default:form.day.value }}{% endif %}" required>
+      </div>
+      {% for e in form.day.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+    </div>
+
+    <div class="field">
+      <span class="field-label">When?</span>
+      <div class="chip-row">
+        <label class="toggle">
+          <input type="checkbox" name="all_day" data-all-day {% if form.all_day.value %}checked{% endif %}>
+          <span>All day</span>
+        </label>
+        <select name="start" aria-label="Start time" data-timed>
+          {% for value, label in form.fields.start.choices %}
+            <option value="{{ value }}"{% if value == form.start.value %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <select name="duration" aria-label="How long" data-timed>
+          {% for value, label in form.fields.duration.choices %}
+            <option value="{{ value }}"{% if value|stringformat:'s' == form.duration.value|stringformat:'s' %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% for e in form.start.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+    </div>
+
+    <div class="field">
+      <label for="{{ form.calendar.id_for_label }}">Calendar</label>
+      <select name="calendar" id="{{ form.calendar.id_for_label }}"{% if profile.is_kid %} disabled{% endif %} data-calendar>
+        {% for value, label in form.fields.calendar.choices %}
+          <option value="{{ value }}"{% if value == form.calendar.value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      {% if profile.is_kid %}
+        <input type="hidden" name="calendar" value="{{ form.fields.calendar.choices.0.0 }}">
+        <p class="field-hint">It goes on the family calendar with your name.</p>
+      {% endif %}
+      {% for e in form.calendar.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+    </div>
+
+    {% if not profile.is_kid %}
+    <div class="field" data-for-person data-family-calendar="{{ family_calendar }}">
+      <label for="{{ form.for_person.id_for_label }}">Who is it for? <span class="field-hint">(family calendar)</span></label>
+      <select name="for_person" id="{{ form.for_person.id_for_label }}">
+        {% for value, label in form.fields.for_person.choices %}
+          <option value="{{ value }}"{% if value == form.for_person.value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+
+    <div class="field">
+      <label for="{{ form.location.id_for_label }}">Where? <span class="field-hint">(optional)</span></label>
+      <input type="text" name="location" id="{{ form.location.id_for_label }}" maxlength="100"
+             value="{{ form.location.value|default:'' }}" autocomplete="off">
+    </div>
+
+    <div class="form-actions">
+      <a class="nav-button" href="{% url 'kiosk:person' %}">Cancel</a>
+      <button type="submit" class="done-button">Add it</button>
+    </div>
+  </form>
+  {% endif %}
+</main>
+<div class="night-overlay" data-night-overlay aria-hidden="true"></div>
+{% endblock %}
