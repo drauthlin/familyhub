@@ -7,6 +7,7 @@ from datetime import timedelta
 from django.contrib.auth.hashers import check_password
 from django.db import transaction
 
+from hub import audit
 from hub.core import clock
 from hub.profiles.models import Profile
 
@@ -23,7 +24,7 @@ class PinResult:
     attempts_left: int | None = None  # set after a wrong PIN that did not lock
 
 
-def verify_pin(profile_id: int, pin: str) -> PinResult:
+def verify_pin(profile_id: int, pin: str, request=None) -> PinResult:
     """Check a PIN atomically, counting failures and applying the lockout."""
     with transaction.atomic():
         profile = Profile.objects.select_for_update().get(pk=profile_id, is_active=True)
@@ -43,8 +44,17 @@ def verify_pin(profile_id: int, pin: str) -> PinResult:
             profile.failed_pin_attempts = 0
             profile.locked_until = clock.now() + LOCKOUT
             profile.save(update_fields=["failed_pin_attempts", "locked_until", "updated_at"])
-            # Moves to the audit log in milestone 5.
             log.warning("PIN lockout for profile %s", profile.slug)
+            audit.record(
+                "pin.lockout",
+                f"{profile} locked out for {int(LOCKOUT.total_seconds() // 60)} minutes "
+                f"after {MAX_ATTEMPTS} wrong PINs",
+                source="kiosk",
+                actor_label="kiosk",
+                target=profile,
+                metadata={"attempts": MAX_ATTEMPTS, "locked_until": profile.locked_until},
+                request=request,
+            )
             return PinResult(ok=False, locked_for=LOCKOUT)
         profile.save(update_fields=["failed_pin_attempts", "updated_at"])
         return PinResult(ok=False, attempts_left=MAX_ATTEMPTS - profile.failed_pin_attempts)

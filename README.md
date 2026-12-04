@@ -24,6 +24,8 @@ Parents manage profiles and set real PINs in the Django admin at `/admin/`. Crea
 docker compose run --rm web python manage.py createsuperuser
 ```
 
+Security-relevant events (PIN lockouts, screen enrollment and revocation, profile and PIN changes) are written to an append-only audit log, readable in the admin under Audit logs.
+
 With `DJANGO_DEBUG=0` (production), kiosk pages only work on an enrolled screen. On the kiosk, sign in at `/admin/`, open `/kiosk/enroll`, name the screen and enroll it; you can then sign out. Revoke screens in the admin under Kiosk devices.
 
 ## Tests and lint
@@ -59,4 +61,5 @@ Night mode dims the screen from `KIOSK_NIGHT_START` to `KIOSK_NIGHT_END` (defaul
 | `hub/core/` | Clock and health check |
 | `hub/kiosk/` | Family and person views, PIN pad, night mode, kiosk device enrollment |
 | `hub/profiles/` | Profile model, PIN hashing and lockout, `seed_profiles` command |
+| `hub/audit/` | Append-only audit log; write entries with `hub.audit.record()` |
 | `static/vendor/` | Vendored HTMX (no CDNs) |

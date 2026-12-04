@@ -4,6 +4,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from hub import audit
 from hub.core import clock
 from hub.integrations.homeassistant import get_adapter
 from hub.kiosk.access import (
@@ -123,7 +124,7 @@ def pin_view(request, slug):
         return _pin_pad(request, profile, locked_for=profile.lock_remaining())
 
     pin = request.POST.get("pin", "")
-    result = verify_pin(profile.pk, pin)
+    result = verify_pin(profile.pk, pin, request=request)
     if result.ok:
         start_session(request, profile)
         response = HttpResponse(status=204)
@@ -171,7 +172,14 @@ def enroll_view(request):
         return render(request, "kiosk/enroll.html", {"household_name": settings.HOUSEHOLD_NAME})
 
     name = request.POST.get("name", "").strip()[:60] or "Kiosk"
-    _, token = KioskDevice.enroll(name, enrolled_by=request.user.get_username())
+    device, token = KioskDevice.enroll(name, enrolled_by=request.user.get_username())
+    audit.record(
+        "kiosk.enroll",
+        f'Enrolled screen "{device.name}"',
+        source="admin",
+        target=device,
+        request=request,
+    )
     response = redirect("kiosk:family")
     response.set_cookie(
         DEVICE_COOKIE,
@@ -191,6 +199,13 @@ def unenroll_view(request):
     if device:
         device.is_active = False
         device.save(update_fields=["is_active"])
+        audit.record(
+            "kiosk.unenroll",
+            f'Un-enrolled screen "{device.name}"',
+            source="admin",
+            target=device,
+            request=request,
+        )
     response = redirect("kiosk:enroll")
     response.delete_cookie(DEVICE_COOKIE)
     return response
