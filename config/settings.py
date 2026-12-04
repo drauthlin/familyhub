@@ -131,6 +131,10 @@ KIOSK_WAKE_SECONDS = int(env_str("KIOSK_WAKE_SECONDS", default="60"))
 # ADR 0002: kiosk pages need an enrolled screen (or a signed-in parent). On by
 # default whenever DEBUG is off.
 KIOSK_REQUIRE_DEVICE = env_bool("KIOSK_REQUIRE_DEVICE", default=not DEBUG)
+# First day of the week view: "sunday" (default) or "monday".
+KIOSK_WEEK_STARTS_ON = env_str("KIOSK_WEEK_STARTS_ON", default="sunday").lower()
+if KIOSK_WEEK_STARTS_ON not in {"sunday", "monday"}:
+    raise ImproperlyConfigured("KIOSK_WEEK_STARTS_ON must be 'sunday' or 'monday'.")
 KIOSK_KID_IDLE_SECONDS = int(env_str("KIOSK_KID_IDLE_SECONDS", default="120"))
 KIOSK_PARENT_IDLE_SECONDS = int(env_str("KIOSK_PARENT_IDLE_SECONDS", default="300"))
 LOGIN_URL = "admin:login"

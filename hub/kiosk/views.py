@@ -20,6 +20,7 @@ from hub.kiosk.agenda import build_today_agenda, format_time
 from hub.kiosk.models import KioskDevice
 from hub.kiosk.night import is_night, parse_hhmm
 from hub.kiosk.weather import build_weather_tile
+from hub.kiosk.week import build_week, clamp_offset
 from hub.profiles.models import Profile
 from hub.profiles.pins import verify_pin
 
@@ -99,6 +100,40 @@ def weather_partial(request):
     """HTMX fragment: just the weather tile, refreshed on a slower timer."""
     context = {**_base_context(), **_weather_context()}
     return render(request, "kiosk/family.html#weather", context)
+
+
+# --- Week view -----------------------------------------------------------------
+
+MAX_DAY_ROWS = 7  # per day column at 1920x1080
+
+
+def _week_context(request) -> dict:
+    offset = clamp_offset(request.GET.get("w", 0))
+    week = build_week(get_adapter(), clock.local_now(), offset, settings.KIOSK_WEEK_STARTS_ON)
+    days = [
+        {
+            "day": d,
+            "items": d.items[:MAX_DAY_ROWS],
+            "hidden_count": max(0, len(d.items) - MAX_DAY_ROWS),
+        }
+        for d in week.days
+    ]
+    return {"week": week, "days": days, "offset": offset}
+
+
+@require_GET
+@kiosk_device_required
+def week_view(request):
+    now = clock.local_now()
+    context = {**_base_context(), **_screen_context(now), **_week_context(request)}
+    return render(request, "kiosk/week.html", context)
+
+
+@require_GET
+@kiosk_device_required
+def week_partial(request):
+    """HTMX fragment: the week grid, for arrows and the refresh timer."""
+    return render(request, "kiosk/week.html#grid", {**_base_context(), **_week_context(request)})
 
 
 # --- PIN switching -------------------------------------------------------------
