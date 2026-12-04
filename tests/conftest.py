@@ -16,6 +16,11 @@ def _mock_ha(settings):
     """Every test runs against the mock adapter with the household time zone."""
     settings.HA_MODE = "mock"
     settings.TIME_ZONE = "America/New_York"
+    # Tests do not run collectstatic, so skip the hashed-manifest lookup.
+    settings.STORAGES = {
+        **settings.STORAGES,
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
     homeassistant.reset_adapter()
     yield
     homeassistant.reset_adapter()
