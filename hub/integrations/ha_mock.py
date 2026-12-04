@@ -1,8 +1,8 @@
 """Mock Home Assistant adapter backed by JSON fixtures.
 
 Calendar fixtures store events as a weekday offset (0 = Monday) plus a local
-time, anchored to the Monday of the current week. "This week" is therefore
-always populated, and tests get deterministic data by freezing the clock.
+time. The pattern repeats every week, so any week the app asks for is
+populated, and tests get deterministic data by freezing the clock.
 
 Do not import this module outside hub.integrations: use get_adapter().
 """
@@ -92,14 +92,15 @@ class MockHomeAssistant:
         today = self._now().astimezone(self._tz).date()
         return today - timedelta(days=today.weekday())
 
-    def _fixture_events(self) -> list[CalendarEvent]:
-        monday = self._week_monday()
+    def _fixture_events(self, monday: date | None = None) -> list[CalendarEvent]:
+        """Fixture events for the week starting `monday` (default: this week)."""
+        monday = monday or self._week_monday()
         tz = self._tz
         events: list[CalendarEvent] = []
         for cal in load_fixture("calendars.json")["calendars"]:
             for idx, raw in enumerate(cal["events"]):
                 day = monday + timedelta(days=raw["day"])
-                uid = f"mock-{cal['entity_id']}-{idx}"
+                uid = f"mock-{cal['entity_id']}-{monday.isoformat()}-{idx}"
                 if raw.get("all_day"):
                     events.append(
                         CalendarEvent(
@@ -158,9 +159,19 @@ class MockHomeAssistant:
             )
             for i, (cal_id, ev) in enumerate(self.created_events)
         ]
+        # Repeat the weekly pattern over every week the window touches (one extra
+        # week back so multi-day events that started earlier still show).
+        first_monday = start.astimezone(tz).date()
+        first_monday -= timedelta(days=first_monday.weekday() + 7)
+        last_day = end.astimezone(tz).date()
+        fixture: list[CalendarEvent] = []
+        monday = first_monday
+        while monday <= last_day:
+            fixture.extend(self._fixture_events(monday))
+            monday += timedelta(days=7)
         return [
             ev
-            for ev in self._fixture_events() + created
+            for ev in fixture + created
             if ev.calendar_id in wanted and _overlaps(ev, start, end, tz)
         ]
 

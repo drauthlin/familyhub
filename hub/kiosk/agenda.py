@@ -32,6 +32,13 @@ class AgendaItem:
     is_past: bool
     is_now: bool
 
+    @property
+    def short_time(self) -> str:
+        """Compact label for narrow columns: '4:00 PM', 'Until 8:00 AM', 'All day'."""
+        if self.time_label.startswith(("From ", "Until ", "All day")):
+            return self.time_label.removeprefix("From ")
+        return self.time_label.split(" – ")[0]
+
 
 @dataclass(frozen=True)
 class Agenda:
@@ -73,24 +80,21 @@ def _time_label(event: CalendarEvent, day: date, day_start: datetime, day_end: d
     return "All day"
 
 
-def build_today_agenda(adapter: HomeAssistantAdapter, now_local: datetime) -> Agenda:
-    """Merge today's events from every calendar, all-day first, then by start time."""
-    day = now_local.date()
+def build_day_items(
+    events: list[CalendarEvent],
+    day: date,
+    now_local: datetime,
+    names: dict[str, str],
+    directory: Directory,
+) -> tuple[AgendaItem, ...]:
+    """Agenda rows for one day from already-fetched events: all-day first, then by time."""
     tz = now_local.tzinfo
     day_start = datetime.combine(day, time.min, tzinfo=tz)
     day_end = day_start + timedelta(days=1)
-
-    try:
-        calendars = adapter.list_calendars()
-        events = adapter.get_events([c.entity_id for c in calendars], day_start, day_end)
-    except HomeAssistantError as exc:
-        log.warning("Agenda unavailable: %s", exc)
-        return Agenda(day=day, items=(), error="Calendar is offline. Showing nothing for now.")
-
-    names = {c.entity_id: c.name for c in calendars}
-    directory = person_directory()
     rows = []
     for event in events:
+        if not _overlaps_day(event, day, day_start, day_end):
+            continue
         summary, tagged = _split_tag(event.summary, directory)
         owner = tagged or directory.by_calendar(event.calendar_id)
         who = owner.name if owner else names.get(event.calendar_id, "Family")
@@ -118,4 +122,29 @@ def build_today_agenda(adapter: HomeAssistantAdapter, now_local: datetime) -> Ag
         rows.append(((not event.all_day, sort_start, summary.casefold()), item))
 
     rows.sort(key=lambda row: row[0])
-    return Agenda(day=day, items=tuple(item for _, item in rows))
+    return tuple(item for _, item in rows)
+
+
+def _overlaps_day(event: CalendarEvent, day: date, day_start: datetime, day_end: datetime) -> bool:
+    if event.all_day:
+        return event.start <= day < event.end
+    return event.start < day_end and event.end > day_start
+
+
+def fetch_events(adapter: HomeAssistantAdapter, start: datetime, end: datetime):
+    """All events from every calendar in [start, end), plus calendar display names."""
+    calendars = adapter.list_calendars()
+    events = adapter.get_events([c.entity_id for c in calendars], start, end)
+    return events, {c.entity_id: c.name for c in calendars}
+
+
+def build_today_agenda(adapter: HomeAssistantAdapter, now_local: datetime) -> Agenda:
+    """Merge today's events from every calendar, all-day first, then by start time."""
+    day = now_local.date()
+    day_start = datetime.combine(day, time.min, tzinfo=now_local.tzinfo)
+    try:
+        events, names = fetch_events(adapter, day_start, day_start + timedelta(days=1))
+    except HomeAssistantError as exc:
+        log.warning("Agenda unavailable: %s", exc)
+        return Agenda(day=day, items=(), error="Calendar is offline. Showing nothing for now.")
+    return Agenda(day=day, items=build_day_items(events, day, now_local, names, person_directory()))

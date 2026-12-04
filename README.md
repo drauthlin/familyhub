@@ -59,7 +59,7 @@ Night mode dims the screen from `KIOSK_NIGHT_START` to `KIOSK_NIGHT_END` (defaul
 | `hub/integrations/ha_mock.py` | Mock adapter; fixtures in `hub/integrations/fixtures/` |
 | `hub/integrations/ha_live.py` | Live adapter (HA REST API); contract-tested against `tests/ha_responses/` |
 | `hub/core/` | Clock and health check |
-| `hub/kiosk/` | Family and person views, PIN pad, night mode, kiosk device enrollment |
+| `hub/kiosk/` | Family, week and person views, PIN pad, night mode, kiosk device enrollment |
 | `hub/profiles/` | Profile model, PIN hashing and lockout, `seed_profiles` command |
 | `hub/audit/` | Append-only audit log; write entries with `hub.audit.record()` |
 | `static/vendor/` | Vendored HTMX (no CDNs) |
