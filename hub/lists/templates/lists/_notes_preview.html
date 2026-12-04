@@ -1,0 +1,11 @@
+<a class="notes-preview" id="notes-preview" href="{% url 'lists:notes' %}"
+   hx-get="{% url 'lists:notes_preview' %}" hx-trigger="every 60s" hx-swap="outerHTML"
+   aria-label="Family notes">
+  {% for note in preview_notes %}
+    <span class="preview-note" style="--who: {{ note.author.color }}" title="{{ note.text }}">
+      {% if note.pinned %}📌 {% endif %}{{ note.text }}<span class="preview-who">· {{ note.author.display_name }}</span>
+    </span>
+  {% empty %}
+    <span class="preview-empty">📝 Family notes</span>
+  {% endfor %}
+</a>

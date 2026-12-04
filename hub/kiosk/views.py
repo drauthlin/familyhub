@@ -20,44 +20,18 @@ from hub.kiosk.access import (
     kiosk_device_required,
     start_session,
 )
-from hub.kiosk.agenda import build_today_agenda, format_time
+from hub.kiosk.agenda import build_today_agenda
+from hub.kiosk.context import base_context, screen_context
 from hub.kiosk.events import EventForm
 from hub.kiosk.models import KioskDevice
-from hub.kiosk.night import is_night, parse_hhmm
 from hub.kiosk.weather import build_weather_tile
 from hub.kiosk.week import build_week, clamp_offset, week_start_for
+from hub.lists.models import Note
 from hub.profiles.models import Profile
 from hub.profiles.pins import verify_pin
 
 MAX_AGENDA_ROWS = 8  # what fits at 1920x1080 without scrolling
 MAX_PERSON_ROWS = 6
-
-
-def base_context() -> dict:
-    return {
-        "household_name": settings.HOUSEHOLD_NAME,
-        "time_zone": settings.TIME_ZONE,
-        "refresh_seconds": settings.KIOSK_AGENDA_REFRESH_SECONDS,
-        "weather_refresh_seconds": settings.KIOSK_WEATHER_REFRESH_SECONDS,
-    }
-
-
-def screen_context(now) -> dict:
-    """Clock and night-mode values shared by every full kiosk page."""
-    hm, period = format_time(now).split(" ")
-    return {
-        "now": now,
-        "initial_hm": hm,
-        "initial_period": period,
-        "night_start": settings.KIOSK_NIGHT_START,
-        "night_end": settings.KIOSK_NIGHT_END,
-        "wake_seconds": settings.KIOSK_WAKE_SECONDS,
-        "is_night": is_night(
-            now.time(),
-            parse_hhmm(settings.KIOSK_NIGHT_START),
-            parse_hhmm(settings.KIOSK_NIGHT_END),
-        ),
-    }
 
 
 def _agenda_context(now) -> dict:
@@ -87,6 +61,7 @@ def family_view(request):
         **_agenda_context(now),
         **_weather_context(),
         "profiles": Profile.objects.filter(is_active=True),
+        "preview_notes": Note.objects.preview(now.date()),
     }
     return render(request, "kiosk/family.html", context)
 
