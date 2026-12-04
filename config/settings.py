@@ -115,6 +115,7 @@ HA_MODE = env_str("HA_MODE", default="mock").lower()
 HA_URL = env_str("HA_URL", default="http://192.168.20.11:8123")
 HA_TOKEN = env_str("HA_TOKEN", default="")  # never log this
 HA_WEATHER_ENTITY = env_str("HA_WEATHER_ENTITY", default="weather.home")
+HA_TIMEOUT_SECONDS = float(env_str("HA_TIMEOUT_SECONDS", default="5"))
 
 # --- Kiosk ---------------------------------------------------------------
 HOUSEHOLD_NAME = env_str("HOUSEHOLD_NAME", default="Grant Family")

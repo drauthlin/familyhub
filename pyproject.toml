@@ -5,6 +5,7 @@ description = "Self-hosted family command center in front of Home Assistant"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "django>=6.1,<6.2",
+    "httpx>=0.28",
     "psycopg[binary]>=3.2",
     "uvicorn>=0.30",
     "whitenoise>=6.7",

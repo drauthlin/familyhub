@@ -12,6 +12,8 @@ Open <http://localhost:8000/> (the kiosk family view) or <http://localhost:8000/
 
 `HA_MODE=mock` is the default: calendars, weather and to-do lists come from `hub/integrations/fixtures/`, anchored to the current week. A `.env` file is optional in dev; copy `.env.example` to change anything.
 
+To use the real Home Assistant, follow [docs/ha-setup.md](docs/ha-setup.md) and set `HA_MODE=live` with `HA_TOKEN` in `.env`.
+
 ## Tests and lint
 
 ```sh
@@ -41,6 +43,7 @@ Night mode dims the screen from `KIOSK_NIGHT_START` to `KIOSK_NIGHT_END` (defaul
 | `config/` | Django project settings, URLs, ASGI |
 | `hub/integrations/homeassistant.py` | The one HA adapter interface + `get_adapter()` |
 | `hub/integrations/ha_mock.py` | Mock adapter; fixtures in `hub/integrations/fixtures/` |
+| `hub/integrations/ha_live.py` | Live adapter (HA REST API); contract-tested against `tests/ha_responses/` |
 | `hub/core/` | Clock and health check |
 | `hub/kiosk/` | Family view (clock, weather, today's agenda, night mode) |
 | `static/vendor/` | Vendored HTMX (no CDNs) |
