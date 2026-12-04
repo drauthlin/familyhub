@@ -233,6 +233,7 @@ Fits the current design: the kiosk styles are driven by CSS variables, so a them
 - Selection: automatic by date range, with a manual override in the parent admin view.
 - Rules: per-person colors never change with the theme (CLAUDE.md), contrast stays readable at 6 feet, and night mode still dims over any theme.
 - No new dependencies; theme definitions live in the database or a JSON file.
+- **Per-person themes:** each profile can pick its own theme, stored on the profile and applied whenever that person's view is open after their PIN. The shared family view keeps the household or seasonal theme. Kids could pick from a short, kid-friendly list; parents can lock a kid's choice from admin.
 - Suggested slot: Phase 2.5, after the parent admin view (milestone 12), since overrides need admin.
 
 ### Customizable screens and swiping between pages
