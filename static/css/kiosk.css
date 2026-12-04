@@ -64,7 +64,8 @@ body.kiosk {
 /* --- Clock ----------------------------------------------------------- */
 .clock-panel {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: space-between;
   background: var(--panel);
   border: 2px solid var(--panel-edge);
   border-radius: var(--radius);
@@ -198,3 +199,62 @@ body.kiosk {
 }
 
 .agenda-error { color: var(--warn); }
+
+/* --- Weather --------------------------------------------------------- */
+.weather {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding-top: 36px;
+  border-top: 2px solid var(--panel-edge);
+}
+
+.weather-icon {
+  font-size: 104px;
+  line-height: 1;
+}
+
+.weather-now,
+.weather-detail,
+.weather-unavailable {
+  margin: 0;
+}
+
+.weather-now {
+  font-size: 44px;
+  font-weight: 600;
+}
+
+.weather-temp {
+  font-size: 72px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-right: 8px;
+}
+
+.weather-detail {
+  margin-top: 6px;
+  font-size: 32px;
+  color: var(--muted);
+}
+
+.weather-unavailable {
+  font-size: 32px;
+  color: var(--muted);
+}
+
+/* --- Night mode (dim after 9pm, wake on touch) ------------------------- */
+.night-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.78);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s ease;
+}
+
+body.is-night:not(.is-awake) .night-overlay {
+  opacity: 1;
+  pointer-events: auto; /* first touch wakes instead of tapping through */
+}

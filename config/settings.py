@@ -119,6 +119,12 @@ HA_WEATHER_ENTITY = env_str("HA_WEATHER_ENTITY", default="weather.home")
 # --- Kiosk ---------------------------------------------------------------
 HOUSEHOLD_NAME = env_str("HOUSEHOLD_NAME", default="Grant Family")
 KIOSK_AGENDA_REFRESH_SECONDS = int(env_str("KIOSK_AGENDA_REFRESH_SECONDS", default="60"))
+KIOSK_WEATHER_REFRESH_SECONDS = int(env_str("KIOSK_WEATHER_REFRESH_SECONDS", default="600"))
+# Night mode: dim between these local times (HH:MM, may cross midnight).
+KIOSK_NIGHT_START = env_str("KIOSK_NIGHT_START", default="21:00")
+KIOSK_NIGHT_END = env_str("KIOSK_NIGHT_END", default="06:00")
+# After a touch at night, stay bright this long before dimming again.
+KIOSK_WAKE_SECONDS = int(env_str("KIOSK_WAKE_SECONDS", default="60"))
 
 # --- Security headers (TLS terminates at Caddy in a later milestone) ------
 SECURE_CONTENT_TYPE_NOSNIFF = True

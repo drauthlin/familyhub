@@ -30,7 +30,9 @@ Point Chromium on the kiosk at the app in kiosk mode, for example:
 chromium --kiosk --window-size=1920,1080 http://<mac-mini>:8000/
 ```
 
-Add the Mac mini's hostname or IP to `DJANGO_ALLOWED_HOSTS` in `.env`. TLS (Caddy on 443) arrives in a later milestone; until then the app listens on port 8000.
+Add the Mac mini's hostname or IP to `DJANGO_ALLOWED_HOSTS` in `.env`.
+
+Night mode dims the screen from `KIOSK_NIGHT_START` to `KIOSK_NIGHT_END` (default 21:00 to 06:00). The first touch at night only wakes the screen; it stays bright for `KIOSK_WAKE_SECONDS` (default 60) after the last touch. Weather comes from the HA entity in `HA_WEATHER_ENTITY` (default `weather.home`) and refreshes every 10 minutes. TLS (Caddy on 443) arrives in a later milestone; until then the app listens on port 8000.
 
 ## Layout
 
@@ -40,5 +42,5 @@ Add the Mac mini's hostname or IP to `DJANGO_ALLOWED_HOSTS` in `.env`. TLS (Cadd
 | `hub/integrations/homeassistant.py` | The one HA adapter interface + `get_adapter()` |
 | `hub/integrations/ha_mock.py` | Mock adapter; fixtures in `hub/integrations/fixtures/` |
 | `hub/core/` | Clock and health check |
-| `hub/kiosk/` | Family view (clock, today's agenda) |
+| `hub/kiosk/` | Family view (clock, weather, today's agenda, night mode) |
 | `static/vendor/` | Vendored HTMX (no CDNs) |
