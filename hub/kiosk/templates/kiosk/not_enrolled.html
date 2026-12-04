@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Family Hub{% endblock %}
+{% block body_class %}kiosk{% endblock %}
+{% block body %}
+<main class="notice-view">
+  <h1>This screen isn't set up yet</h1>
+  <p>Ask a parent to enroll it as a family screen.</p>
+  <a class="done-button" href="{% url 'kiosk:enroll' %}">Parent: set up this screen</a>
+</main>
+{% endblock %}

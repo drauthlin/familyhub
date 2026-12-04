@@ -1,0 +1,28 @@
+<div class="modal-backdrop" data-pin-backdrop>
+  <form class="pin-pad" style="--who: {{ profile.color }}" data-pin-pad
+        hx-post="{% url 'kiosk:pin' profile.slug %}" hx-target="#modal" hx-swap="innerHTML">
+    <header class="pin-header">
+      <span class="pin-avatar" aria-hidden="true">{{ profile.avatar }}</span>
+      <h2 class="pin-title">{{ profile.display_name }}</h2>
+    </header>
+
+    {% if locked_minutes %}
+      <p class="pin-message is-locked" role="status">🔒 Too many tries. Try again in {{ locked_minutes }} minute{{ locked_minutes|pluralize }}.</p>
+      <div class="pin-actions">
+        <button type="button" class="pin-key pin-cancel" data-pin-cancel>Back</button>
+      </div>
+    {% else %}
+      <input type="hidden" name="pin" value="" data-pin-value>
+      <div class="pin-dots" aria-label="PIN entered" data-pin-dots>
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <p class="pin-message{% if error %} is-error{% endif %}" role="status">{% if error %}{{ error }}{% else %}Enter your PIN{% endif %}</p>
+      <div class="pin-keys">
+        {% for d in "123456789" %}<button type="button" class="pin-key" data-digit="{{ d }}">{{ d }}</button>{% endfor %}
+        <button type="button" class="pin-key pin-cancel" data-pin-cancel>Cancel</button>
+        <button type="button" class="pin-key" data-digit="0">0</button>
+        <button type="button" class="pin-key pin-back" data-pin-back aria-label="Delete">⌫</button>
+      </div>
+    {% endif %}
+  </form>
+</div>

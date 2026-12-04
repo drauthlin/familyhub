@@ -1,14 +1,29 @@
 from django.conf import settings
-from django.shortcuts import render
-from django.views.decorators.http import require_GET
+from django.contrib.admin.views.decorators import staff_member_required
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from hub.core import clock
 from hub.integrations.homeassistant import get_adapter
+from hub.kiosk.access import (
+    DEVICE_COOKIE,
+    DEVICE_COOKIE_MAX_AGE,
+    current_profile,
+    end_session,
+    idle_limit_seconds,
+    kiosk_device_required,
+    start_session,
+)
 from hub.kiosk.agenda import build_today_agenda, format_time
+from hub.kiosk.models import KioskDevice
 from hub.kiosk.night import is_night, parse_hhmm
 from hub.kiosk.weather import build_weather_tile
+from hub.profiles.models import Profile
+from hub.profiles.pins import verify_pin
 
 MAX_AGENDA_ROWS = 8  # what fits at 1920x1080 without scrolling
+MAX_PERSON_ROWS = 6
 
 
 def _base_context() -> dict:
@@ -17,6 +32,24 @@ def _base_context() -> dict:
         "time_zone": settings.TIME_ZONE,
         "refresh_seconds": settings.KIOSK_AGENDA_REFRESH_SECONDS,
         "weather_refresh_seconds": settings.KIOSK_WEATHER_REFRESH_SECONDS,
+    }
+
+
+def _screen_context(now) -> dict:
+    """Clock and night-mode values shared by every full kiosk page."""
+    hm, period = format_time(now).split(" ")
+    return {
+        "now": now,
+        "initial_hm": hm,
+        "initial_period": period,
+        "night_start": settings.KIOSK_NIGHT_START,
+        "night_end": settings.KIOSK_NIGHT_END,
+        "wake_seconds": settings.KIOSK_WAKE_SECONDS,
+        "is_night": is_night(
+            now.time(),
+            parse_hhmm(settings.KIOSK_NIGHT_START),
+            parse_hhmm(settings.KIOSK_NIGHT_END),
+        ),
     }
 
 
@@ -33,28 +66,26 @@ def _weather_context() -> dict:
     return {"weather": build_weather_tile(get_adapter(), settings.HA_WEATHER_ENTITY)}
 
 
+# --- Family view ---------------------------------------------------------------
+
+
 @require_GET
+@kiosk_device_required
 def family_view(request):
+    end_session(request)  # the family view is always the shared screen
     now = clock.local_now()
-    hm, period = format_time(now).split(" ")
-    night_start = parse_hhmm(settings.KIOSK_NIGHT_START)
-    night_end = parse_hhmm(settings.KIOSK_NIGHT_END)
     context = {
         **_base_context(),
+        **_screen_context(now),
         **_agenda_context(now),
         **_weather_context(),
-        "now": now,
-        "initial_hm": hm,
-        "initial_period": period,
-        "night_start": settings.KIOSK_NIGHT_START,
-        "night_end": settings.KIOSK_NIGHT_END,
-        "wake_seconds": settings.KIOSK_WAKE_SECONDS,
-        "is_night": is_night(now.time(), night_start, night_end),
+        "profiles": Profile.objects.filter(is_active=True),
     }
     return render(request, "kiosk/family.html", context)
 
 
 @require_GET
+@kiosk_device_required
 def agenda_partial(request):
     """HTMX fragment: just the agenda panel, refreshed on a timer."""
     context = {**_base_context(), **_agenda_context(clock.local_now())}
@@ -62,7 +93,104 @@ def agenda_partial(request):
 
 
 @require_GET
+@kiosk_device_required
 def weather_partial(request):
     """HTMX fragment: just the weather tile, refreshed on a slower timer."""
     context = {**_base_context(), **_weather_context()}
     return render(request, "kiosk/family.html#weather", context)
+
+
+# --- PIN switching -------------------------------------------------------------
+
+
+def _pin_pad(request, profile, error="", locked_for=None, status=200):
+    minutes = None
+    if locked_for is not None:
+        minutes = max(1, -(-int(locked_for.total_seconds()) // 60))  # round up
+    return render(
+        request,
+        "kiosk/pin_pad.html",
+        {"profile": profile, "error": error, "locked_minutes": minutes},
+        status=status,
+    )
+
+
+@require_http_methods(["GET", "POST"])
+@kiosk_device_required
+def pin_view(request, slug):
+    profile = get_object_or_404(Profile, slug=slug, is_active=True)
+    if request.method == "GET":
+        return _pin_pad(request, profile, locked_for=profile.lock_remaining())
+
+    pin = request.POST.get("pin", "")
+    result = verify_pin(profile.pk, pin)
+    if result.ok:
+        start_session(request, profile)
+        response = HttpResponse(status=204)
+        response["HX-Redirect"] = "/me"
+        return response
+    if result.locked_for:
+        return _pin_pad(request, profile, locked_for=result.locked_for)
+    left = result.attempts_left
+    return _pin_pad(
+        request, profile, error=f"That's not it. {left} {'try' if left == 1 else 'tries'} left."
+    )
+
+
+# --- Person view ---------------------------------------------------------------
+
+
+@require_GET
+@kiosk_device_required
+def person_view(request):
+    profile = current_profile(request)
+    if profile is None:
+        return redirect("kiosk:family")
+    now = clock.local_now()
+    agenda = build_today_agenda(get_adapter(), now)
+    mine = [i for i in agenda.items if i.owner_slug in (profile.slug, None)]
+    context = {
+        **_base_context(),
+        **_screen_context(now),
+        "profile": profile,
+        "agenda": agenda,
+        "items": mine[:MAX_PERSON_ROWS],
+        "hidden_count": max(0, len(mine) - MAX_PERSON_ROWS),
+        "idle_seconds": idle_limit_seconds(profile),
+    }
+    return render(request, "kiosk/person.html", context)
+
+
+# --- Device enrollment (ADR 0002) -----------------------------------------------
+
+
+@require_http_methods(["GET", "POST"])
+@staff_member_required
+def enroll_view(request):
+    if request.method == "GET":
+        return render(request, "kiosk/enroll.html", {"household_name": settings.HOUSEHOLD_NAME})
+
+    name = request.POST.get("name", "").strip()[:60] or "Kiosk"
+    _, token = KioskDevice.enroll(name, enrolled_by=request.user.get_username())
+    response = redirect("kiosk:family")
+    response.set_cookie(
+        DEVICE_COOKIE,
+        token,
+        max_age=DEVICE_COOKIE_MAX_AGE,
+        httponly=True,
+        samesite="Lax",
+        secure=request.is_secure(),
+    )
+    return response
+
+
+@require_POST
+@staff_member_required
+def unenroll_view(request):
+    device = KioskDevice.from_token(request.COOKIES.get(DEVICE_COOKIE))
+    if device:
+        device.is_active = False
+        device.save(update_fields=["is_active"])
+    response = redirect("kiosk:enroll")
+    response.delete_cookie(DEVICE_COOKIE)
+    return response

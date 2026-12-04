@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "hub.core",
     "hub.kiosk",
+    "hub.profiles",
 ]
 
 MIDDLEWARE = [
@@ -126,6 +127,12 @@ KIOSK_NIGHT_START = env_str("KIOSK_NIGHT_START", default="21:00")
 KIOSK_NIGHT_END = env_str("KIOSK_NIGHT_END", default="06:00")
 # After a touch at night, stay bright this long before dimming again.
 KIOSK_WAKE_SECONDS = int(env_str("KIOSK_WAKE_SECONDS", default="60"))
+# ADR 0002: kiosk pages need an enrolled screen (or a signed-in parent). On by
+# default whenever DEBUG is off.
+KIOSK_REQUIRE_DEVICE = env_bool("KIOSK_REQUIRE_DEVICE", default=not DEBUG)
+KIOSK_KID_IDLE_SECONDS = int(env_str("KIOSK_KID_IDLE_SECONDS", default="120"))
+KIOSK_PARENT_IDLE_SECONDS = int(env_str("KIOSK_PARENT_IDLE_SECONDS", default="300"))
+LOGIN_URL = "admin:login"
 
 # --- Security headers (TLS terminates at Caddy in a later milestone) ------
 SECURE_CONTENT_TYPE_NOSNIFF = True

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ profile.display_name }} · {{ household_name }}{% endblock %}
+{% block head %}
+  <script src="{% static 'js/clock.js' %}" defer></script>
+  <script src="{% static 'js/night.js' %}" defer></script>
+  <script src="{% static 'js/idle.js' %}" defer></script>
+{% endblock %}
+{% block body_class %}kiosk person{% if profile.is_kid %} is-kid{% endif %}{% if is_night %} is-night{% endif %}{% endblock %}
+{% block body_attrs %}style="--who: {{ profile.color }}" data-tz="{{ time_zone }}" data-night-start="{{ night_start }}" data-night-end="{{ night_end }}" data-wake-seconds="{{ wake_seconds }}" data-idle-seconds="{{ idle_seconds }}" data-idle-url="{% url 'kiosk:family' %}"{% endblock %}
+
+{% block body %}
+<main class="person-view">
+  <header class="person-header">
+    <span class="person-hero-avatar" aria-hidden="true">{{ profile.avatar }}</span>
+    <h1 class="person-hello">Hi, {{ profile.display_name }}!</h1>
+    <div class="clock person-clock" data-clock data-tz="{{ time_zone }}">
+      <time class="clock-time"><span data-clock-hm>{{ initial_hm }}</span><span class="clock-period" data-clock-period>{{ initial_period }}</span></time>
+      <p class="clock-date" data-clock-date>{{ now|date:"l, F j" }}</p>
+    </div>
+    <a class="done-button" href="{% url 'kiosk:family' %}">Done</a>
+  </header>
+
+  <section class="agenda-panel person-agenda" aria-label="Your day">
+    <h2 class="panel-title">{% if profile.is_kid %}Your day{% else %}Your day and family events{% endif %}</h2>
+    {% if agenda.error %}
+      <p class="agenda-error" role="status">⚠️ {{ agenda.error }}</p>
+    {% elif not items %}
+      <p class="agenda-empty">Nothing on your calendar today 🎉</p>
+    {% else %}
+      <ol class="agenda-list">
+        {% for item in items %}
+          <li class="agenda-item{% if item.is_past %} is-past{% endif %}{% if item.is_now %} is-now{% endif %}" style="--who: {{ item.color }}">
+            <span class="agenda-time">{{ item.time_label }}</span>
+            <span class="agenda-summary">{{ item.summary }}{% if item.location %}<span class="agenda-location">{{ item.location }}</span>{% endif %}</span>
+            <span class="agenda-who"><span class="who-dot" aria-hidden="true"></span>{{ item.who }}</span>
+            {% if item.is_now %}<span class="now-badge">Now</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+      {% if hidden_count %}<p class="agenda-more">+ {{ hidden_count }} more</p>{% endif %}
+    {% endif %}
+  </section>
+
+  <aside class="coming-soon">
+    {% if profile.is_kid %}⭐ Chores and points are coming soon.{% else %}🛠️ Parent tools are coming soon.{% endif %}
+  </aside>
+</main>
+<div class="night-overlay" data-night-overlay aria-hidden="true"></div>
+{% endblock %}

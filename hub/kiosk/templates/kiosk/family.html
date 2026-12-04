@@ -4,6 +4,7 @@
 {% block head %}
   <script src="{% static 'js/clock.js' %}" defer></script>
   <script src="{% static 'js/night.js' %}" defer></script>
+  <script src="{% static 'js/pin.js' %}" defer></script>
 {% endblock %}
 {% block body_class %}kiosk{% if is_night %} is-night{% endif %}{% endblock %}
 {% block body_attrs %}data-tz="{{ time_zone }}" data-night-start="{{ night_start }}" data-night-end="{{ night_end }}" data-wake-seconds="{{ wake_seconds }}"{% endblock %}
@@ -68,6 +69,17 @@
     {% endif %}
   </section>
   {% endpartialdef %}
+
+  <nav class="people-row" aria-label="Who's here?">
+    {% for p in profiles %}
+      <button type="button" class="person-button" style="--who: {{ p.color }}"
+              hx-get="{% url 'kiosk:pin' p.slug %}" hx-target="#modal" hx-swap="innerHTML">
+        <span class="person-avatar" aria-hidden="true">{{ p.avatar }}</span>
+        <span class="person-name">{{ p.display_name }}</span>
+      </button>
+    {% endfor %}
+  </nav>
 </main>
+<div id="modal"></div>
 <div class="night-overlay" data-night-overlay aria-hidden="true"></div>
 {% endblock %}

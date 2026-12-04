@@ -145,6 +145,7 @@ def test_unknown_or_unavailable_weather_is_none():
     assert ha.get_weather("weather.home") is None
 
 
+@pytest.mark.usefixtures("household")
 def test_agenda_end_to_end_through_live_adapter():
     ha, _ = make()
     agenda = build_today_agenda(ha, FROZEN_NOW)
