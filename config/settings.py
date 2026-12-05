@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "hub.chores",
     "hub.parents",
     "hub.profiles",
+    "hub.themes",
     "hub.audit",
     "hub.accounts",
     "django_otp",
