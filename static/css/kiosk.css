@@ -828,3 +828,60 @@ button { font: inherit; color: inherit; }
 .preview-who { margin-left: 10px; font-size: 22px; font-weight: 400; color: var(--muted); }
 .preview-empty { font-size: 26px; color: var(--muted); }
 .person-actions .done-button { min-width: 0; }
+
+/* --- Chores (person view) ---------------------------------------------------- */
+.person-main { display: grid; grid-template-columns: 1fr; gap: 28px; min-height: 0; }
+.person-main.has-chores { grid-template-columns: 1fr 1fr; }
+.person-main > .agenda-panel { min-height: 0; overflow: hidden; }
+.has-chores .agenda-item,
+.is-kid .has-chores .agenda-item { grid-template-columns: 1fr; gap: 4px; }
+
+.chores-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 32px 36px;
+  background: var(--panel);
+  border: 2px solid var(--panel-edge);
+  border-radius: var(--radius);
+  overflow-y: auto;
+}
+.chores-progress { margin-left: 16px; font-size: 28px; font-weight: 600; color: var(--muted); }
+
+.chore-list { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.chore-card {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 120px;
+  padding: 16px 24px;
+  border-radius: 18px;
+  border-left: 14px solid var(--who);
+  background: var(--bg);
+}
+.chore-icon { font-size: 64px; line-height: 1; }
+.chore-body { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.chore-title { font-size: 40px; font-weight: 700; }
+.chore-points { font-size: 28px; color: var(--warn); font-weight: 700; }
+.chore-card form { display: flex; align-items: center; gap: 14px; }
+.chore-done {
+  min-width: 200px;
+  min-height: 96px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--who);
+  color: #fff;
+  font-size: 40px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.chore-done:active { filter: brightness(1.2); }
+.chore-state { font-size: 28px; font-weight: 700; color: var(--muted); }
+.chore-state.is-approved { color: #4ade80; }
+.chore-undo { min-height: 72px; font-size: 26px; }
+.chore-card.is-pending,
+.chore-card.is-approved { opacity: 0.75; }
+.chore-card.is-approved .chore-title { text-decoration: line-through; }
+.chore-points .chore-state { margin-left: 16px; font-size: 26px; }
+.chore-state.is-rejected { color: var(--warn); }
+.has-chores .now-badge { justify-self: start; }

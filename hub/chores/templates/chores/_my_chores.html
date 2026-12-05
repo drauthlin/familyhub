@@ -1,0 +1,32 @@
+<section class="chores-panel" id="my-chores" aria-label="Your chores today">
+  <h2 class="panel-title">
+    {% if chores_all_done %}All done! 🎉{% else %}Your chores today{% endif %}
+    {% if chores_today %}<span class="chores-progress">{{ chores_done }} of {{ chores_today|length }}</span>{% endif %}
+  </h2>
+  {% if not chores_today %}<p class="agenda-empty">No chores today 🎉</p>{% endif %}
+  <ul class="chore-list">
+    {% for item in chores_today %}
+      <li class="chore-card is-{{ item.status }}">
+        <span class="chore-icon" aria-hidden="true">{{ item.chore.icon }}</span>
+        <span class="chore-body">
+          <span class="chore-title">{{ item.chore.title }}</span>
+          <span class="chore-points">⭐ {{ item.chore.points }}
+            {% if item.status == "pending" %}<span class="chore-state">⏳ Waiting for a parent</span>
+            {% elif item.status == "approved" %}<span class="chore-state is-approved">✅ Done</span>
+            {% elif item.status == "rejected" %}<span class="chore-state is-rejected">Try again</span>{% endif %}
+          </span>
+        </span>
+        <form method="post" action="{% url 'chores:mark' item.chore.pk %}"
+              hx-post="{% url 'chores:mark' item.chore.pk %}" hx-target="#my-chores" hx-swap="outerHTML"
+              hx-disabled-elt="find button">
+          {% csrf_token %}
+          {% if item.status == "todo" or item.status == "rejected" %}
+            <button type="submit" name="action" value="done" class="chore-done">Done!</button>
+          {% elif not item.completion.reviewed_by_id %}
+            <button type="submit" name="action" value="undo" class="nav-button chore-undo">Undo</button>
+          {% endif %}
+        </form>
+      </li>
+    {% endfor %}
+  </ul>
+</section>
