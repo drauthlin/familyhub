@@ -10,7 +10,7 @@ from hub.audit.service import REDACTED, _scrub
 from hub.kiosk.models import KioskDevice
 from hub.profiles.models import Profile
 
-from .conftest import FROZEN_NOW
+from .conftest import FROZEN_NOW, sign_in
 
 pytestmark = pytest.mark.usefixtures("household", "frozen_now")
 
@@ -22,7 +22,7 @@ def parent(django_user_model):
 
 @pytest.fixture
 def admin_client(client, parent):
-    client.force_login(parent)
+    sign_in(client, parent)
     return client
 
 

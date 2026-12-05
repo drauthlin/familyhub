@@ -1,0 +1,44 @@
+{% extends "accounts/base.html" %}
+{% load otp_webauthn static %}
+{% block title %}Sign-in methods · {{ household_name }}{% endblock %}
+{% block account_head %}{% render_otp_webauthn_register_scripts %}
+<script src="{% static 'js/passkey_register.js' %}" defer></script>{% endblock %}
+{% block card %}
+<h2>Sign-in methods</h2>
+{% if setup_needed %}
+  <p class="account-alert" role="status">Add a passkey or an authenticator app to finish setting up. Parent tools open once you have one.</p>
+{% endif %}
+{% if error %}<p class="field-error" role="alert">{{ error }}</p>{% endif %}
+
+<h3>🔑 Passkeys</h3>
+<ul class="account-list">
+  {% for p in passkeys %}
+    <li>
+      <span><strong>{{ p.name|default:"Passkey" }}</strong><br><small>Added {{ p.created_at|date:"M j, Y" }}{% if p.last_used_at %} · last used {{ p.last_used_at|date:"M j" }}{% endif %}</small></span>
+      <form method="post" action="{% url 'accounts:passkey_remove' p.pk %}">{% csrf_token %}<button type="submit" class="nav-button">Remove</button></form>
+    </li>
+  {% empty %}
+    <li class="account-hint">No passkeys yet.</li>
+  {% endfor %}
+</ul>
+<span id="passkey-registration-placeholder"></span>
+<template id="passkey-registration-available-template">
+  <button type="button" id="passkey-register-button" class="done-button wide">＋ Add a passkey on this device</button>
+  <p id="passkey-register-status-message" class="account-status" role="status"></p>
+</template>
+<template id="passkey-registration-unavailable-template">
+  <p class="account-hint">This browser can't create passkeys.</p>
+</template>
+{% if not setup_needed and not fresh %}<p class="account-hint">You'll be asked to confirm it's you first.</p>{% endif %}
+
+<h3>📱 Authenticator app (backup)</h3>
+{% if totp %}
+  <p>Set up {{ totp.created_at|date:"M j, Y" }}.</p>
+  <a class="nav-button wide" href="{% url 'accounts:totp_setup' %}">Replace with a new app or phone</a>
+{% else %}
+  <a class="nav-button wide" href="{% url 'accounts:totp_setup' %}">Set up an authenticator app</a>
+{% endif %}
+
+{% if not setup_needed %}<p><a class="done-button wide" href="{% url 'parents:home' %}">⚙️ Parent tools</a></p>{% endif %}
+<form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="account-link">Sign out</button></form>
+{% endblock %}

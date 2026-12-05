@@ -9,7 +9,7 @@ from hub.kiosk.models import KioskDevice, hash_token
 from hub.profiles.models import Profile
 from hub.profiles.pins import verify_pin
 
-from .conftest import FROZEN_NOW, NY
+from .conftest import FROZEN_NOW, NY, sign_in
 
 pytestmark = pytest.mark.usefixtures("household")
 
@@ -220,12 +220,12 @@ def test_unenrolled_screen_is_refused(client, at):
 @pytest.mark.usefixtures("require_device")
 def test_enroll_requires_a_parent_login(client, at):
     response = client.get("/kiosk/enroll")
-    assert response.status_code == 302 and "/admin/login/" in response["Location"]
+    assert response.status_code == 302 and "/account/login" in response["Location"]
 
 
 @pytest.mark.usefixtures("require_device")
 def test_enrolled_screen_works_after_parent_logs_out(client, at, parent):
-    client.force_login(parent)
+    sign_in(client, parent)
     response = client.post("/kiosk/enroll", {"name": "Front door"})
     assert response.status_code == 302
     cookie = response.cookies["fh_kiosk"]
@@ -243,7 +243,7 @@ def test_enrolled_screen_works_after_parent_logs_out(client, at, parent):
 
 @pytest.mark.usefixtures("require_device")
 def test_revoked_or_forged_device_is_refused(client, at, parent):
-    client.force_login(parent)
+    sign_in(client, parent)
     token = client.post("/kiosk/enroll", {"name": "Front door"}).cookies["fh_kiosk"].value
     client.logout()
 
@@ -257,7 +257,7 @@ def test_revoked_or_forged_device_is_refused(client, at, parent):
 
 @pytest.mark.usefixtures("require_device")
 def test_unenroll(client, at, parent):
-    client.force_login(parent)
+    sign_in(client, parent)
     token = client.post("/kiosk/enroll", {"name": "Front door"}).cookies["fh_kiosk"].value
     client.cookies["fh_kiosk"] = token
     client.post("/kiosk/unenroll")

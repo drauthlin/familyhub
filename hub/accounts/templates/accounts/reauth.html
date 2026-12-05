@@ -1,0 +1,22 @@
+{% extends "accounts/base.html" %}
+{% load otp_webauthn %}
+{% block title %}Confirm it's you · {{ household_name }}{% endblock %}
+{% block account_head %}{% if has_passkey %}{% render_otp_webauthn_auth_scripts %}{% endif %}{% endblock %}
+{% block card %}
+<h2>Confirm it's you</h2>
+<p class="account-hint">Changing PINs, screens or sign-in methods needs a fresh check.</p>
+<input type="hidden" name="next" value="{{ next }}">
+{% if has_passkey %}{% include "accounts/_passkey_button.html" with label="Confirm with a passkey" %}{% endif %}
+{% if has_totp %}
+  {% if has_passkey %}<p class="account-or">or</p>{% endif %}
+  <form method="post" class="account-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label for="id_code">Authenticator code</label>
+    <input type="text" name="code" id="id_code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>
+    {% if error %}<p class="field-error" role="alert">{{ error }}</p>{% endif %}
+    <button type="submit" class="nav-button wide">Confirm with code</button>
+  </form>
+{% endif %}
+<p><a class="account-link" href="{{ next }}">Cancel</a></p>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "accounts/base.html" %}
+{% block title %}Code · {{ household_name }}{% endblock %}
+{% block card %}
+<h2>Enter your code</h2>
+<p class="account-hint">Open your authenticator app and type the 6-digit code for {{ household_name }}.</p>
+<form method="post" class="account-form">
+  {% csrf_token %}
+  <label for="id_code">Code</label>
+  <input type="text" name="code" id="id_code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="8" required autofocus>
+  {% if error %}<p class="field-error" role="alert">{{ error }}</p>{% endif %}
+  <button type="submit" class="done-button wide">Sign in</button>
+</form>
+<p><a class="account-link" href="{% url 'accounts:login' %}">← Start over</a></p>
+{% endblock %}

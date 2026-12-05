@@ -28,6 +28,18 @@ Security-relevant events (PIN lockouts, screen enrollment and revocation, profil
 
 With `DJANGO_DEBUG=0` (production), kiosk pages only work on an enrolled screen. On the kiosk, sign in at `/admin/`, open `/kiosk/enroll`, name the screen and enroll it; you can then sign out. Revoke screens in the admin under Kiosk devices.
 
+## Parent sign-in on phones and laptops
+
+Parent tools also work from a phone or laptop, behind a real sign-in (ADR 0005). Kids and the kiosk keep using PINs.
+
+1. Create the sign-in once from the Mac mini: `docker compose exec web python manage.py parent_login scott` (or `kathleen`). It asks for a password of at least 12 characters and never shows or logs it.
+2. Open `/account/login`, sign in with that password, and add a passkey (Face ID / Touch ID) on the **Sign-in methods** page. Adding an authenticator app as a backup is recommended. Parent tools open only after one of these is set up.
+3. From then on, sign in with the passkey, or with the password plus a 6-digit code.
+
+Rules: 5 wrong tries lock the account for 15 minutes. Sessions end after 12 hours, or 30 minutes idle. Changing a PIN, unlocking a profile, removing a screen or changing sign-in methods asks you to confirm with your passkey or a code if you haven't in the last 10 minutes. Every sign-in, failure, lockout and change to sign-in methods is in the audit log. The Django admin and kiosk screen enrollment use the same sign-in. A lost phone: `manage.py parent_login <name> --reset-factors`.
+
+Passkeys need HTTPS on the hub's real hostname (`HUB_HOSTNAME`), which arrives with Caddy in milestone 14b. Until then they work on `http://localhost:8000` on the Mac mini itself.
+
 ## Tests and lint
 
 ```sh

@@ -37,7 +37,8 @@ def actions(name):
 
 @pytest.mark.parametrize("url", PAGES)
 def test_needs_a_parent(client, url):
-    assert client.get(url)["Location"] == "/"
+    # No parent view open and not an enrolled screen: sign in (ADR 0005).
+    assert client.get(url)["Location"].startswith("/account/login?next=")
     enter_pin(client, "brian")
     assert client.get(url).status_code == 403
 

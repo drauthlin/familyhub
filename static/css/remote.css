@@ -1,0 +1,134 @@
+/* Phones and laptops (ADR 0005): Parent tools and sign-in pages.
+   Loaded after kiosk.css and only on these pages; scales the kiosk's
+   1920x1080 sizes down to a normal page that scrolls. Touch targets stay
+   at least 44px (Apple's guideline for phones). */
+
+body.remote {
+  overflow: auto;
+  height: auto;
+  min-height: 100%;
+  font-size: 17px;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* --- Sign-in pages ----------------------------------------------------------- */
+.account-view { max-width: 480px; margin: 0 auto; padding: 24px 18px 48px; }
+.account-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.account-head h1 { margin: 0 0 16px; font-size: 22px; color: var(--muted); font-weight: 600; }
+.account-who { margin: 0; font-weight: 700; color: var(--who); }
+.account-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 20px;
+  background: var(--panel);
+  border-radius: 16px;
+}
+.account-card h2 { margin: 0; font-size: 26px; }
+.account-card h3 { margin: 18px 0 0; font-size: 19px; }
+.account-form { display: flex; flex-direction: column; gap: 8px; }
+.account-form label { font-size: 15px; color: var(--muted); }
+.account-form input {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 2px solid var(--panel-edge);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 18px;
+}
+.account-form input:focus { outline: none; border-color: var(--accent); }
+.account-or { margin: 0; text-align: center; color: var(--muted); }
+.account-hint, .account-status { margin: 0; font-size: 15px; color: var(--muted); }
+.account-status:empty { display: none; }
+.account-alert { margin: 0; padding: 12px 14px; border-radius: 10px; background: #3b2a06; color: var(--warn); }
+.account-link {
+  background: none; border: 0; padding: 8px 0; min-height: 44px;
+  color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer;
+}
+.account-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.account-list li {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 12px; border-radius: 10px; background: var(--bg);
+}
+.account-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.account-secret {
+  display: inline-block; margin-top: 6px; padding: 8px 10px; border-radius: 8px;
+  background: var(--bg); font-size: 17px; letter-spacing: 1px; word-break: break-all; user-select: all;
+}
+
+/* --- Buttons at phone size ------------------------------------------------------- */
+body.remote .done-button,
+body.remote .nav-button {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 17px;
+  border-radius: 12px;
+}
+body.remote .wide { width: 100%; justify-content: center; }
+body.remote .field-error { font-size: 15px; }
+body.remote .toast { position: static; transform: none; margin: 0; font-size: 16px; padding: 10px 14px; }
+
+/* --- Parent tools ----------------------------------------------------------------- */
+body.remote .parent-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: auto;
+  height: auto;
+  max-width: 1100px;
+  max-height: none;
+  padding: 16px;
+}
+body.remote .week-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 0; }
+body.remote .week-title { flex: 1 1 auto; margin: 0; font-size: 24px; }
+body.remote .week-range { font-size: 16px; }
+.account-nav { display: flex; gap: 8px; }
+body.remote .parent-tabs {
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+body.remote .tab { flex: none; min-height: 44px; padding: 0 14px; font-size: 16px; border-radius: 12px; }
+body.remote .parent-panel { overflow: visible; padding: 16px; border-radius: 14px; }
+body.remote .panel-head { flex-wrap: wrap; gap: 12px; }
+body.remote .panel-note { font-size: 16px; }
+body.remote .panel-title { font-size: 20px; }
+body.remote .admin-row { flex-wrap: wrap; gap: 10px; min-height: 0; padding: 10px 12px; border-left-width: 6px; }
+body.remote .admin-list.compact .admin-row { min-height: 0; }
+body.remote .admin-main { flex: 1 1 60%; }
+body.remote .admin-title { font-size: 18px; }
+body.remote .admin-meta { font-size: 14px; }
+body.remote .chore-icon { font-size: 28px; }
+body.remote .agenda-empty { font-size: 16px; }
+
+/* Forms (chore form, PINs, points) */
+body.remote .event-form { display: flex; flex-direction: column; gap: 16px; }
+body.remote .field label,
+body.remote .field-label { font-size: 15px; }
+body.remote .event-form input[type=text],
+body.remote .event-form input[type=date],
+body.remote .event-form input[type=password],
+body.remote .event-form select,
+body.remote .event-form textarea {
+  min-height: 44px; font-size: 17px; padding: 0 12px; border-radius: 10px; letter-spacing: normal;
+}
+body.remote .chip-row { gap: 8px; flex-wrap: wrap; }
+body.remote .chip { min-height: 44px; padding: 0 12px; font-size: 16px; border-radius: 12px; }
+body.remote .icon-chip { font-size: 24px; }
+body.remote .day-chip { min-width: 56px; }
+body.remote .toggle { font-size: 16px; }
+body.remote .form-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+@media (min-width: 900px) {
+  body.remote .parent-view { padding: 28px; }
+  body.remote .admin-title { font-size: 20px; }
+}
+
+/* Tidy-ups found in the phone walkthrough */
+body.remote .admin-form { padding: 16px; border-left-width: 6px; border-radius: 12px; }
+body.remote .event-form { max-width: none; margin: 0; }
+body.remote .panel-head .panel-note { flex: 1 1 100%; }
+body.remote .account-card .nav-button { background: var(--bg); }
+body.remote .form-actions { justify-content: flex-end; align-items: center; }
