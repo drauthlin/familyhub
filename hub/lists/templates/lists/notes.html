@@ -51,7 +51,10 @@
     </section>
     {% endif %}
 
-    <section class="note-board" aria-label="Notes">
+    {% partialdef cards inline %}
+    <section class="note-board" id="note-board" aria-label="Notes"
+             hx-get="{% url 'lists:notes_items' %}" hx-trigger="every 120s, live"
+             hx-swap="outerHTML" data-live="notes">
       {% if not notes %}
         <p class="agenda-empty">No notes right now.</p>
       {% endif %}
@@ -84,6 +87,7 @@
         <p class="field-hint notes-hint">To write a note, tap your name on the home screen, then “📝 Notes”.</p>
       {% endif %}
     </section>
+    {% endpartialdef %}
   </div>
   {% endpartialdef %}
 </main>

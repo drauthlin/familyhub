@@ -9,9 +9,11 @@ Do not import this module outside hub.integrations: use get_adapter().
 
 from __future__ import annotations
 
+import asyncio
 import json
+import threading
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import AsyncIterator, Callable, Sequence
 from datetime import date, datetime, time, timedelta
 from functools import cache
 from pathlib import Path
@@ -21,11 +23,13 @@ from django.conf import settings
 
 from hub.core import clock
 from hub.integrations.homeassistant import (
+    STREAM_CONNECTED,
     AdapterHealth,
     CalendarEvent,
     CalendarInfo,
     HomeAssistantError,
     NewEvent,
+    StateChange,
     TodoItem,
     TodoStatus,
     WeatherNow,
@@ -66,6 +70,9 @@ class MockHomeAssistant:
         self.offline = offline
         self.created_events: list[tuple[str, NewEvent]] = []
         self.service_calls: list[tuple[str, str, dict]] = []
+        # Live-update watchers: (event loop, queue) pairs fed by emit_state_change().
+        self._watchers: list[tuple[asyncio.AbstractEventLoop, asyncio.Queue]] = []
+        self._watch_lock = threading.Lock()
         self._todos: dict[str, list[TodoItem]] = {
             list_id: [
                 TodoItem(
@@ -181,6 +188,7 @@ class MockHomeAssistant:
         if calendar_id not in known:
             raise HomeAssistantError(f"Unknown calendar {calendar_id}")
         self.created_events.append((calendar_id, event))
+        self.emit_state_change(calendar_id)
 
     def get_weather(self, entity_id: str) -> WeatherNow | None:
         self._check_online()
@@ -203,6 +211,7 @@ class MockHomeAssistant:
                 description=description,
             )
         )
+        self._todo_changed(list_id)
 
     def set_todo_status(self, list_id: str, uid: str, status: TodoStatus) -> None:
         self._check_online()
@@ -210,18 +219,49 @@ class MockHomeAssistant:
         for i, item in enumerate(items):
             if item.uid == uid:
                 items[i] = TodoItem(item.uid, item.summary, status, item.description, item.due)
+                self._todo_changed(list_id)
                 return
         raise HomeAssistantError(f"Unknown to-do item {uid}")
 
     def remove_todo_item(self, list_id: str, uid: str) -> None:
         self._check_online()
         self._todos[list_id] = [i for i in self._todos.get(list_id, []) if i.uid != uid]
+        self._todo_changed(list_id)
 
     def remove_completed_todo_items(self, list_id: str) -> None:
         self._check_online()
         self._todos[list_id] = [i for i in self._todos.get(list_id, []) if i.status != "completed"]
+        self._todo_changed(list_id)
 
     def call_service(self, domain: str, service: str, data: dict) -> dict | None:
         self._check_online()
         self.service_calls.append((domain, service, dict(data)))
         return None
+
+    # --- Live updates -----------------------------------------------------------
+    def _todo_changed(self, list_id: str) -> None:
+        # Like HA: a to-do entity's state is its count of open items.
+        open_count = sum(1 for i in self._todos.get(list_id, []) if i.status != "completed")
+        self.emit_state_change(list_id, str(open_count))
+
+    def emit_state_change(self, entity_id: str, state: str | None = None) -> None:
+        """Push a state change to every watcher. Safe to call from any thread."""
+        change = StateChange(entity_id=entity_id, state=state)
+        with self._watch_lock:
+            watchers = list(self._watchers)
+        for loop, queue in watchers:
+            if not loop.is_closed():
+                loop.call_soon_threadsafe(queue.put_nowait, change)
+
+    async def watch_state_changes(self) -> AsyncIterator[StateChange]:
+        self._check_online()
+        entry = (asyncio.get_running_loop(), asyncio.Queue())
+        with self._watch_lock:
+            self._watchers.append(entry)
+        try:
+            yield STREAM_CONNECTED
+            while True:
+                yield await entry[1].get()
+        finally:
+            with self._watch_lock:
+                self._watchers.remove(entry)

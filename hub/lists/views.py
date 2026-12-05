@@ -22,6 +22,7 @@ from hub.integrations.homeassistant import HomeAssistantError, get_adapter
 from hub.kiosk.access import current_profile, idle_limit_seconds, kiosk_device_required
 from hub.kiosk.context import base_context, screen_context
 from hub.lists.models import EXPIRY_CHOICES, MAX_NOTE_LENGTH, Note, expiry_date
+from hub.live.bus import publish_on_commit
 
 log = logging.getLogger(__name__)
 
@@ -59,10 +60,12 @@ def shopping_view(request):
     return render(request, "lists/shopping.html", context)
 
 
-@require_http_methods(["POST"])
+@require_http_methods(["GET", "POST"])
 @kiosk_device_required
 def shopping_items(request):
-    """One endpoint for add / check / uncheck / remove / clear. Returns the list partial."""
+    """GET: the items panel (live refresh). POST: add / check / uncheck / remove / clear."""
+    if request.method == "GET":
+        return render(request, "lists/shopping.html#items", _list_context())
     action = request.POST.get("action", "")
     uid = request.POST.get("uid", "")
     entity = settings.SHOPPING_LIST_ENTITY
@@ -91,6 +94,9 @@ def shopping_items(request):
     except HomeAssistantError as exc:
         log.warning("Shopping list %s failed: %s", action, exc)
         message = "Couldn't update the list. Please try again."
+    else:
+        if not message:
+            publish_on_commit("shopping")
 
     if not request.headers.get("HX-Request"):
         return redirect("lists:shopping")
@@ -136,9 +142,13 @@ def notes_preview(request):
     return render(request, "lists/_notes_preview.html", {"preview_notes": notes})
 
 
-@require_http_methods(["POST"])
+@require_http_methods(["GET", "POST"])
 @kiosk_device_required
 def notes_action(request):
+    if request.method == "GET":
+        # Live refresh of the cards; must not keep an idle session alive.
+        profile = current_profile(request, touch=False)
+        return render(request, "lists/notes.html#cards", _notes_context(request, profile))
     profile = current_profile(request)
     if profile is None:
         return redirect("lists:notes")
@@ -178,6 +188,8 @@ def notes_action(request):
             note.save(update_fields=["pinned", "updated_at"])
     else:
         return HttpResponseBadRequest("Unknown note action")
+    if not form_error:
+        publish_on_commit("notes")
 
     if not request.headers.get("HX-Request"):
         return redirect("lists:notes")

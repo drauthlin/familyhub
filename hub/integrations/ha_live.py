@@ -11,21 +11,27 @@ services (screen time) wait for Phase 3.
 
 from __future__ import annotations
 
+import asyncio
+import json
 import logging
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from datetime import date, datetime
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 import httpx
+import websockets
 from django.conf import settings
+from websockets.asyncio.client import connect as ws_connect
 
 from hub.integrations.homeassistant import (
+    STREAM_CONNECTED,
     AdapterHealth,
     CalendarEvent,
     CalendarInfo,
     HomeAssistantError,
     NewEvent,
+    StateChange,
     TodoItem,
     TodoStatus,
     WeatherNow,
@@ -37,6 +43,20 @@ log = logging.getLogger(__name__)
 # kiosk logs. It never logs headers, so the token is not exposed either way.
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
+logging.getLogger("websockets").setLevel(logging.WARNING)
+
+# HA's WebSocket messages can be large (a full state object per event).
+WS_MAX_MESSAGE_BYTES = 4 * 1024 * 1024
+
+
+def websocket_url(base_url: str) -> str:
+    """http://host:8123 -> ws://host:8123/api/websocket (https -> wss)."""
+    base = base_url.rstrip("/")
+    if base.startswith("https://"):
+        return "wss://" + base.removeprefix("https://") + "/api/websocket"
+    if base.startswith("http://"):
+        return "ws://" + base.removeprefix("http://") + "/api/websocket"
+    raise HomeAssistantError("HA_URL must start with http:// or https://")
 
 
 class LiveHomeAssistant:
@@ -49,6 +69,9 @@ class LiveHomeAssistant:
     ) -> None:
         if not token:
             raise HomeAssistantError("HA_TOKEN is not set")
+        self._ws_url = websocket_url(base_url)
+        self._ws_token = token
+        self._ws_timeout = timeout
         self._client = httpx.Client(
             base_url=base_url.rstrip("/"),
             headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
@@ -248,3 +271,62 @@ class LiveHomeAssistant:
 
     def call_service(self, domain: str, service: str, data: dict) -> dict | None:
         raise HomeAssistantError("Service calls are not available until Phase 3")
+
+    # --- HomeAssistantAdapter: live updates ------------------------------------
+    async def watch_state_changes(self) -> AsyncIterator[StateChange]:
+        """Yield `state_changed` events from HA's WebSocket API.
+
+        Protocol: auth_required -> auth -> auth_ok, then subscribe_events. Non-admin
+        users may subscribe to `state_changed`. Ends by raising HomeAssistantError
+        when the connection drops; error messages never include the token.
+        """
+        try:
+            async with ws_connect(
+                self._ws_url,
+                open_timeout=self._ws_timeout,
+                max_size=WS_MAX_MESSAGE_BYTES,
+                proxy=None,  # HA is on the LAN; never route through an env proxy
+            ) as ws:
+                await self._ws_handshake(ws)
+                yield STREAM_CONNECTED
+                async for raw in ws:
+                    msg = json.loads(raw)
+                    if msg.get("type") != "event" or msg.get("id") != 1:
+                        continue
+                    data = (msg.get("event") or {}).get("data") or {}
+                    entity_id = data.get("entity_id")
+                    if not isinstance(entity_id, str):
+                        continue
+                    new_state = data.get("new_state") or {}
+                    yield StateChange(entity_id=entity_id, state=new_state.get("state"))
+        except HomeAssistantError:
+            raise
+        except TimeoutError:
+            raise HomeAssistantError("HA event stream timed out") from None
+        except (OSError, websockets.exceptions.WebSocketException, ValueError) as exc:
+            raise HomeAssistantError(f"HA event stream lost ({type(exc).__name__})") from None
+        raise HomeAssistantError("HA event stream closed")
+
+    async def _ws_handshake(self, ws) -> None:
+        async def receive() -> dict:
+            async with asyncio.timeout(self._ws_timeout):
+                msg = json.loads(await ws.recv())
+            if not isinstance(msg, dict):
+                raise HomeAssistantError("HA sent an unexpected WebSocket message")
+            return msg
+
+        if (await receive()).get("type") != "auth_required":
+            raise HomeAssistantError("HA WebSocket did not ask for auth")
+        await ws.send(json.dumps({"type": "auth", "access_token": self._ws_token}))
+        reply = await receive()
+        if reply.get("type") == "auth_invalid":
+            raise HomeAssistantError("HA rejected the token (WebSocket auth)")
+        if reply.get("type") != "auth_ok":
+            raise HomeAssistantError("HA WebSocket auth failed")
+        await ws.send(
+            json.dumps({"id": 1, "type": "subscribe_events", "event_type": "state_changed"})
+        )
+        reply = await receive()
+        if reply.get("id") != 1 or not reply.get("success"):
+            code = (reply.get("error") or {}).get("code", "unknown")
+            raise HomeAssistantError(f"HA refused the event subscription ({code})")

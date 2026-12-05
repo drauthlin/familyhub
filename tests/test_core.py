@@ -14,6 +14,7 @@ def test_healthz_reports_db_and_mock_ha(client):
         "status": "ok",
         "db": True,
         "ha": {"mode": "mock", "ok": True, "detail": "fixture data"},
+        "live": {"screens": 0, "ha_events": {"state": "off", "detail": ""}},
     }
 
 

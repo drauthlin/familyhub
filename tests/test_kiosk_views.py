@@ -30,7 +30,7 @@ def test_family_view_renders_clock_and_agenda(kiosk_client):
 def test_agenda_polls_the_partial(kiosk_client):
     html = kiosk_client.get("/").content.decode()
     assert 'hx-get="/kiosk/agenda"' in html
-    assert 'hx-trigger="every 60s"' in html
+    assert 'hx-trigger="every 60s, live"' in html
 
 
 def test_agenda_partial_is_a_fragment(kiosk_client):

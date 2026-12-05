@@ -19,6 +19,7 @@ def _mock_ha(settings):
     settings.KIOSK_REQUIRE_DEVICE = False  # device tests turn it on explicitly
     settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # fast tests
     settings.TIME_ZONE = "America/New_York"
+    settings.LIVE_HA_EVENTS = False  # live-update tests start the listener themselves
     # Tests do not run collectstatic, so skip the hashed-manifest lookup.
     settings.STORAGES = {
         **settings.STORAGES,

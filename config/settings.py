@@ -122,6 +122,15 @@ HA_TOKEN = env_str("HA_TOKEN", default="")  # never log this
 HA_WEATHER_ENTITY = env_str("HA_WEATHER_ENTITY", default="weather.home")
 HA_TIMEOUT_SECONDS = float(env_str("HA_TIMEOUT_SECONDS", default="5"))
 
+# --- Live updates (milestone 13) -----------------------------------------
+# Screens keep an SSE connection open and refresh a panel when its data changes.
+# The timers above stay on as a fallback.
+LIVE_UPDATES = env_bool("LIVE_UPDATES", default=True)
+# Listen to HA's WebSocket event stream (shopping list, weather, calendars).
+LIVE_HA_EVENTS = env_bool("LIVE_HA_EVENTS", default=True)
+LIVE_MAX_CLIENTS = int(env_str("LIVE_MAX_CLIENTS", default="20"))
+LIVE_HEARTBEAT_SECONDS = int(env_str("LIVE_HEARTBEAT_SECONDS", default="25"))
+
 # --- Kiosk ---------------------------------------------------------------
 HOUSEHOLD_NAME = env_str("HOUSEHOLD_NAME", default="Grant Family")
 KIOSK_AGENDA_REFRESH_SECONDS = int(env_str("KIOSK_AGENDA_REFRESH_SECONDS", default="60"))

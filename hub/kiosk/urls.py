@@ -12,6 +12,7 @@ urlpatterns = [
     path("kiosk/week", views.week_partial, name="week_grid"),
     path("kiosk/agenda", views.agenda_partial, name="agenda"),
     path("kiosk/weather", views.weather_partial, name="weather"),
+    path("kiosk/people", views.people_row_partial, name="people_row"),
     path("kiosk/pin/<slug:slug>", views.pin_view, name="pin"),
     path("kiosk/enroll", views.enroll_view, name="enroll"),
     path("kiosk/unenroll", views.unenroll_view, name="unenroll"),

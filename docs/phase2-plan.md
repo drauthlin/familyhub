@@ -192,8 +192,8 @@ All tables have `created_at` / `updated_at`. Timestamps are UTC.
 | 10 | Chores: model + kid view | Chore, recurrence engine, kid "my chores today" with big tap targets, mark done | recurrence across weeks, rotation |
 | 11 | Approvals + points | Parent approval queue (parent PIN), PointsTransaction, balances on family view; audited | no double award, rejection path |
 | 12 | Parent admin view | Manage profiles, PINs, chores, settings; all changes audited | parent-only access |
-| 13 | SSE live updates | Async SSE endpoint fed by HA WebSocket events; replaces polling | event fan-out with mock stream |
-| 14 | TLS + PWA | Caddy (ADR 0004 for certs), manifest, service worker, phone login | manifest served, login required off-kiosk |
+| 13 | SSE live updates | Async SSE endpoint fed by HA WebSocket events and the app's own writes; timers kept as a fallback | event fan-out with mock stream |
+| 14 | TLS + PWA + remote parent tools | Caddy (ADR 0004 for certs and remote access), manifest, service worker, real parent login for phones and laptops (MFA or passkeys considered), Parent tools in a phone/laptop layout. Remote access stays off the internet: ADR 0004 compares UniFi Teleport/WireGuard on the UDM Pro, Tailscale and Cloudflare Tunnel, and Scott picks before anything is added (Scott, 2026-12-05) | manifest served, login required off-kiosk, parent-only remote pages |
 
 ## Dependencies to approve now (for milestone 1)
 

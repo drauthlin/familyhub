@@ -87,7 +87,7 @@ def test_family_view_shows_weather(client, frozen_now):
     assert "41°" in html and "Partly cloudy" in html
     assert "H 46° · L 33° · 20% rain" in html
     assert 'hx-get="/kiosk/weather"' in html
-    assert 'hx-trigger="every 600s"' in html
+    assert 'hx-trigger="every 600s, live"' in html
 
 
 def test_weather_partial_is_a_fragment(client, frozen_now):

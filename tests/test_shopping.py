@@ -94,8 +94,9 @@ def test_without_htmx_redirects_back(client):
 
 
 @pytest.mark.django_db
-def test_get_not_allowed_on_items(client):
-    assert client.get("/lists/shopping/items").status_code == 405
+def test_items_endpoint_allows_only_get_and_post(client):
+    # GET returns the items panel for live refresh (milestone 13).
+    assert client.put("/lists/shopping/items").status_code == 405
 
 
 @pytest.mark.django_db

@@ -13,6 +13,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
+from hub.live.bus import publish_on_commit
 from hub.profiles.models import Profile
 
 WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -186,6 +187,7 @@ class PointsTransaction(models.Model):
         if self.pk is not None:
             raise LedgerError("The points ledger is append-only.")
         super().save(*args, **kwargs)
+        publish_on_commit("points")  # balances on the family view
 
     def delete(self, *args, **kwargs):
         raise LedgerError("The points ledger is append-only.")

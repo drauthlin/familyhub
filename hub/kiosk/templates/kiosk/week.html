@@ -14,8 +14,8 @@
   {% partialdef grid inline %}
   <div class="week-wrap" id="week-grid"
        hx-get="{% url 'kiosk:week_grid' %}?w={{ offset }}"
-       hx-trigger="every 300s"
-       hx-swap="outerHTML">
+       hx-trigger="every 300s, live"
+       hx-swap="outerHTML" data-live="calendar">
     <header class="week-bar">
       <a class="nav-button" href="{% url 'kiosk:family' %}">← Home</a>
       <button type="button" class="nav-button arrow" aria-label="Previous week"
