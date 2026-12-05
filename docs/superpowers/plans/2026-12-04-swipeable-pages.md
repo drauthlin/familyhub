@@ -299,7 +299,7 @@ from hub.kiosk import pager, views
 and, in `urlpatterns`, after the `kiosk/people` line:
 
 ```python
-    path("kiosk/panel/<slug:name>", pager.panel_view, name="panel"),
+(path("kiosk/panel/<slug:name>", pager.panel_view, name="panel"),)
 ```
 
 - [ ] **Step 5: Run the tests to verify they pass**
@@ -428,10 +428,34 @@ PANELS = {
 def _tabs() -> list[dict]:
     """The four pages in swipe order. `url` is the standalone page (no-JS fallback)."""
     return [
-        {"name": "home", "label": "Home", "icon": "🏠", "css": "family-view", "url": reverse("kiosk:family")},
-        {"name": "week", "label": "Week", "icon": "📅", "css": "week-view", "url": reverse("kiosk:week")},
-        {"name": "shopping", "label": "Shopping", "icon": "🛒", "css": "list-view", "url": reverse("lists:shopping")},
-        {"name": "notes", "label": "Notes", "icon": "📝", "css": "list-view", "url": reverse("lists:notes")},
+        {
+            "name": "home",
+            "label": "Home",
+            "icon": "🏠",
+            "css": "family-view",
+            "url": reverse("kiosk:family"),
+        },
+        {
+            "name": "week",
+            "label": "Week",
+            "icon": "📅",
+            "css": "week-view",
+            "url": reverse("kiosk:week"),
+        },
+        {
+            "name": "shopping",
+            "label": "Shopping",
+            "icon": "🛒",
+            "css": "list-view",
+            "url": reverse("lists:shopping"),
+        },
+        {
+            "name": "notes",
+            "label": "Notes",
+            "icon": "📝",
+            "css": "list-view",
+            "url": reverse("lists:notes"),
+        },
     ]
 
 
@@ -521,7 +545,7 @@ The slot (not the panel section) carries the `hx-*` attributes on purpose: it is
 In `hub/kiosk/urls.py` change the first route:
 
 ```python
-    path("", pager.pager_view, name="family"),
+(path("", pager.pager_view, name="family"),)
 ```
 
 In `hub/kiosk/views.py` delete the whole `family_view` function (the `@require_GET` / `@kiosk_device_required` decorators and the `# --- Family view ---` comment header stay only if something else uses them; `people_row_partial` below it keeps its own decorators). Then:

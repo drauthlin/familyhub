@@ -29,7 +29,7 @@ The shared kiosk screen becomes a set of full-screen pages the family can swipe 
 - **Live updates:** unchanged. All panels share one document, so existing `data-live` refreshes reach every panel, including off-screen ones. Hidden panels keep polling on their existing timers (week 300s, shopping 120s); no visibility-based pausing.
 - **Fragment load failure:** the panel shows "Couldn't load this page" with a 56px retry button. The other panels and the tab bar keep working. HA-offline fallbacks stay per panel.
 - **No JavaScript:** the tab bar renders as plain links to the standalone pages.
-- **Service worker:** caches only static files; the new `pager.js` and CSS join that list.
+- **Service worker:** unchanged. It precaches only `kiosk.css` and a few other assets (not the kiosk JS files), so `pager.js` needs no change.
 
 ## Testing
 
@@ -39,7 +39,7 @@ pytest against the mock adapter, in `tests/test_pager.py`:
 - Each fragment endpoint returns 200 with the expected panel content, requires an enrolled kiosk device in production mode, and returns the offline fallback when the adapter is down.
 - The standalone pages still render the same panel markup and existing tests do not regress.
 - `/` ends any person session; the shell carries the idle and night data attributes the JS reads.
-- Tabs render as plain links without JS; the failure fragment shows the retry button.
+- Tabs render as plain links (the no-JS fallback), and each lazy slot carries `data-slot` and `hx-trigger="load, retry"`. The retry button itself is created by `pager.js`, so it is checked by hand with the swipe feel.
 
 The swipe feel, scroll-snap behavior and idle return cannot be tested with pytest; they are checked by hand in a browser at 1920x1080 before the PR, and the PR says what was and was not checked.
 
