@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load static %}
+{% block head %}
+  <meta name="theme-color" content="#0b1220">
+  <link rel="stylesheet" href="{% static 'css/remote.css' %}">
+  {% block account_head %}{% endblock %}
+{% endblock %}
+{% block body_class %}remote{% endblock %}
+{% block body %}
+<main class="account-view">
+  <header class="account-head">
+    <h1>{{ household_name }}</h1>
+    {% if user_profile %}<p class="account-who" style="--who: {{ user_profile.color }}">{{ user_profile.avatar }} {{ user_profile.display_name }}</p>{% endif %}
+  </header>
+  <section class="account-card">
+    {% block card %}{% endblock %}
+  </section>
+</main>
+{% endblock %}

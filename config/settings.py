@@ -24,7 +24,7 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
+    "hub.accounts.apps.HubAdminConfig",  # Django admin, but only after MFA (ADR 0005)
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -37,6 +37,10 @@ INSTALLED_APPS = [
     "hub.parents",
     "hub.profiles",
     "hub.audit",
+    "hub.accounts",
+    "django_otp",
+    "django_otp.plugins.otp_totp",
+    "django_otp_webauthn",
 ]
 
 MIDDLEWARE = [
@@ -46,6 +50,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django_otp.middleware.OTPMiddleware",
+    "hub.accounts.middleware.AccountSessionMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -153,7 +159,30 @@ if KIOSK_WEEK_STARTS_ON not in {"sunday", "monday"}:
     raise ImproperlyConfigured("KIOSK_WEEK_STARTS_ON must be 'sunday' or 'monday'.")
 KIOSK_KID_IDLE_SECONDS = int(env_str("KIOSK_KID_IDLE_SECONDS", default="120"))
 KIOSK_PARENT_IDLE_SECONDS = int(env_str("KIOSK_PARENT_IDLE_SECONDS", default="300"))
-LOGIN_URL = "admin:login"
+
+# --- Parent sign-in on phones and laptops (ADR 0005) -----------------------
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "parents:home"
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",
+    "django_otp_webauthn.backends.WebAuthnBackend",
+]
+# The hub's hostname (ADR 0004). Passkeys are bound to it: changing it later
+# means every parent registers their passkeys again.
+HUB_HOSTNAME = env_str("HUB_HOSTNAME", default="localhost")
+OTP_WEBAUTHN_RP_ID = HUB_HOSTNAME
+OTP_WEBAUTHN_RP_NAME = HOUSEHOLD_NAME
+OTP_WEBAUTHN_ALLOWED_ORIGINS = env_list(
+    "HUB_ORIGINS",
+    default=[f"https://{HUB_HOSTNAME}"] + (["http://localhost:8000"] if DEBUG else []),
+)
+OTP_TOTP_ISSUER = HOUSEHOLD_NAME
+ACCOUNT_SESSION_HOURS = int(env_str("ACCOUNT_SESSION_HOURS", default="12"))
+ACCOUNT_IDLE_MINUTES = int(env_str("ACCOUNT_IDLE_MINUTES", default="30"))
+# Changing PINs, removing screens or sign-in methods needs a sign-in this recent.
+ACCOUNT_REAUTH_MINUTES = int(env_str("ACCOUNT_REAUTH_MINUTES", default="10"))
+ACCOUNT_MAX_FAILURES = 5
+ACCOUNT_LOCKOUT_MINUTES = 15
 
 # --- Security headers (TLS terminates at Caddy in a later milestone) ------
 SECURE_CONTENT_TYPE_NOSNIFF = True

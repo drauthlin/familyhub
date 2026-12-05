@@ -2,13 +2,13 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.admin.views.decorators import staff_member_required
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from hub import audit
+from hub.accounts.access import verified_staff_required
 from hub.chores.approvals import pending_queue
 from hub.chores.models import PointsTransaction
 from hub.chores.views import chores_context
@@ -263,7 +263,7 @@ def add_event_view(request):
 
 
 @require_http_methods(["GET", "POST"])
-@staff_member_required
+@verified_staff_required
 def enroll_view(request):
     if request.method == "GET":
         return render(request, "kiosk/enroll.html", {"household_name": settings.HOUSEHOLD_NAME})
@@ -290,7 +290,7 @@ def enroll_view(request):
 
 
 @require_POST
-@staff_member_required
+@verified_staff_required
 def unenroll_view(request):
     device = KioskDevice.from_token(request.COOKIES.get(DEVICE_COOKIE))
     if device:

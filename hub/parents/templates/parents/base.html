@@ -3,17 +3,30 @@
 
 {% block title %}Parent tools · {{ household_name }}{% endblock %}
 {% block head %}
-  <script src="{% static 'js/night.js' %}" defer></script>
-  <script src="{% static 'js/idle.js' %}" defer></script>
+  {% if remote %}
+    <meta name="theme-color" content="#0b1220">
+    <link rel="stylesheet" href="{% static 'css/remote.css' %}">
+  {% else %}
+    <script src="{% static 'js/night.js' %}" defer></script>
+    <script src="{% static 'js/idle.js' %}" defer></script>
+  {% endif %}
 {% endblock %}
-{% block body_class %}kiosk{% if is_night %} is-night{% endif %}{% endblock %}
-{% block body_attrs %}style="--who: {{ profile.color }}" data-tz="{{ time_zone }}" data-night-start="{{ night_start }}" data-night-end="{{ night_end }}" data-wake-seconds="{{ wake_seconds }}" data-idle-seconds="{{ idle_seconds }}" data-idle-url="{% url 'kiosk:family' %}"{% endblock %}
+{% block body_class %}{% if remote %}remote{% else %}kiosk{% if is_night %} is-night{% endif %}{% endif %}{% endblock %}
+{% block body_attrs %}style="--who: {{ profile.color }}"{% if not remote %} data-tz="{{ time_zone }}" data-night-start="{{ night_start }}" data-night-end="{{ night_end }}" data-wake-seconds="{{ wake_seconds }}" data-idle-seconds="{{ idle_seconds }}" data-idle-url="{% url 'kiosk:family' %}"{% endif %}{% endblock %}
 
 {% block body %}
 <main class="parent-view">
   <header class="week-bar">
-    <a class="nav-button" href="{% url 'kiosk:person' %}">← Back</a>
-    <h1 class="week-title">⚙️ Parent tools <span class="week-range">{{ profile.avatar }} {{ profile.display_name }}</span></h1>
+    {% if remote %}
+      <h1 class="week-title">⚙️ Parent tools <span class="week-range">{{ profile.avatar }} {{ profile.display_name }}</span></h1>
+      <nav class="account-nav" aria-label="Account">
+        <a class="nav-button" href="{% url 'accounts:security' %}">🔐 Sign-in</a>
+        <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="nav-button">Sign out</button></form>
+      </nav>
+    {% else %}
+      <a class="nav-button" href="{% url 'kiosk:person' %}">← Back</a>
+      <h1 class="week-title">⚙️ Parent tools <span class="week-range">{{ profile.avatar }} {{ profile.display_name }}</span></h1>
+    {% endif %}
   </header>
   <nav class="parent-tabs" aria-label="Parent tools">
     {% for key, label in sections %}
@@ -25,5 +38,5 @@
     {% block panel %}{% endblock %}
   </section>
 </main>
-<div class="night-overlay" data-night-overlay aria-hidden="true"></div>
+{% if not remote %}<div class="night-overlay" data-night-overlay aria-hidden="true"></div>{% endif %}
 {% endblock %}

@@ -1,6 +1,7 @@
-"""Parent tools on the kiosk: chores, people and PINs, points, screens, activity.
+"""Parent tools: chores, people and PINs, points, screens, activity.
 
-Every view needs an open parent view (parent PIN, ADR 0002). Every change is
+Every view needs an open parent view on the kiosk (parent PIN, ADR 0002) or a
+parent signed in on a phone or laptop (ADR 0005). Every change is
 audit-logged with the parent as the actor (CLAUDE.md). Values that are
 secrets (PINs, device tokens) never go into the log.
 """
@@ -22,7 +23,12 @@ from hub.core import clock
 from hub.kiosk.access import DEVICE_COOKIE, idle_limit_seconds
 from hub.kiosk.context import base_context, screen_context
 from hub.kiosk.models import KioskDevice, hash_token
-from hub.parents.access import can_set_pin, parent_required
+from hub.parents.access import (
+    audit_source,
+    can_set_pin,
+    fresh_auth_required,
+    parent_required,
+)
 from hub.parents.forms import ADJUST_CHOICES, ICONS, ChoreForm, PinForm, PointsForm
 from hub.profiles.models import Profile
 
@@ -42,6 +48,7 @@ def _page(request, template: str, section: str, **extra):
         **screen_context(now),
         "profile": request.parent,
         "idle_seconds": idle_limit_seconds(request.parent),
+        "remote": request.parent_remote,
         "sections": SECTIONS,
         "section": section,
         **extra,
@@ -89,7 +96,7 @@ def chore_edit(request, chore_id: int | None = None):
             audit.record(
                 "chore.update" if chore else "chore.create",
                 f"{'Changed' if chore else 'Added'} chore {saved.title}",
-                source="kiosk",
+                source=audit_source(request),
                 actor=request.parent,
                 target=saved,
                 metadata={"fields": sorted(form.changed_data)},
@@ -109,7 +116,7 @@ def chore_toggle(request, chore_id: int):
     audit.record(
         "chore.resume" if chore.is_active else "chore.pause",
         f"{'Resumed' if chore.is_active else 'Paused'} chore {chore.title}",
-        source="kiosk",
+        source=audit_source(request),
         actor=request.parent,
         target=chore,
         request=request,
@@ -133,6 +140,7 @@ def people(request):
 
 @require_http_methods(["GET", "POST"])
 @parent_required
+@fresh_auth_required("parents:people")
 def set_pin(request, slug: str):
     target = get_object_or_404(Profile, slug=slug, is_active=True)
     if not can_set_pin(request.parent, target):
@@ -144,7 +152,7 @@ def set_pin(request, slug: str):
         audit.record(
             "profile.pin_set",
             f"Set a new PIN for {target.display_name}",  # never the PIN itself
-            source="kiosk",
+            source=audit_source(request),
             actor=request.parent,
             target=target,
             request=request,
@@ -156,6 +164,7 @@ def set_pin(request, slug: str):
 
 @require_POST
 @parent_required
+@fresh_auth_required("parents:people")
 def unlock(request, slug: str):
     target = get_object_or_404(Profile, slug=slug, is_active=True)
     if not can_set_pin(request.parent, target):
@@ -166,7 +175,7 @@ def unlock(request, slug: str):
     audit.record(
         "profile.unlock",
         f"Cleared the PIN lockout for {target.display_name}",
-        source="kiosk",
+        source=audit_source(request),
         actor=request.parent,
         target=target,
         request=request,
@@ -197,7 +206,7 @@ def points(request):
             audit.record(
                 "points.adjust",
                 f"{delta:+d} points for {kid.display_name}: {note}",
-                source="kiosk",
+                source=audit_source(request),
                 actor=request.parent,
                 target=kid,
                 metadata={"delta": delta},
@@ -245,6 +254,7 @@ def screens(request):
 
 @require_POST
 @parent_required
+@fresh_auth_required("parents:screens")
 def revoke_screen(request, device_id: int):
     device = get_object_or_404(KioskDevice, pk=device_id, is_active=True)
     this = _this_device(request)
@@ -256,7 +266,7 @@ def revoke_screen(request, device_id: int):
     audit.record(
         "device.revoke",
         f"Removed kiosk screen {device.name}",
-        source="kiosk",
+        source=audit_source(request),
         actor=request.parent,
         target=device,
         request=request,

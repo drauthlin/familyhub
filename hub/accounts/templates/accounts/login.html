@@ -1,0 +1,20 @@
+{% extends "accounts/base.html" %}
+{% load otp_webauthn %}
+{% block title %}Sign in · {{ household_name }}{% endblock %}
+{% block account_head %}{% render_otp_webauthn_auth_scripts username_field_selector="input[name='username']" %}{% endblock %}
+{% block card %}
+<h2>Parent sign-in</h2>
+{% include "accounts/_passkey_button.html" with label="Sign in with a passkey" %}
+<p class="account-or">or</p>
+<form method="post" class="account-form">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <label for="id_username">Username</label>
+  <input type="text" name="username" id="id_username" value="{{ username }}" autocomplete="username" autocapitalize="none" required>
+  <label for="id_password">Password</label>
+  <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+  {% if error %}<p class="field-error" role="alert">{{ error }}</p>{% endif %}
+  <button type="submit" class="nav-button wide">Continue with password</button>
+</form>
+<p class="account-hint">Kids and the front-door screen use PINs on the kiosk instead.</p>
+{% endblock %}

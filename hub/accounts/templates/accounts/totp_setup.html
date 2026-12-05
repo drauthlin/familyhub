@@ -1,0 +1,18 @@
+{% extends "accounts/base.html" %}
+{% block title %}Authenticator app · {{ household_name }}{% endblock %}
+{% block card %}
+<h2>Set up an authenticator app</h2>
+<ol class="account-steps">
+  <li>On your phone, <a class="account-link" href="{{ otpauth_url }}">tap here to add it</a> (iPhone Passwords app, 1Password, Google Authenticator and others open this link).</li>
+  <li>Or add an account by hand with this setup key:<br><code class="account-secret">{{ secret }}</code></li>
+  <li>Type the 6-digit code the app shows.</li>
+</ol>
+<form method="post" class="account-form">
+  {% csrf_token %}
+  <label for="id_code">Code</label>
+  <input type="text" name="code" id="id_code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>
+  {% if error %}<p class="field-error" role="alert">{{ error }}</p>{% endif %}
+  <button type="submit" class="done-button wide">Turn it on</button>
+</form>
+<p><a class="account-link" href="{% url 'accounts:security' %}">Cancel</a></p>
+{% endblock %}

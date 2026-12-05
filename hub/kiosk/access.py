@@ -18,7 +18,9 @@ SESSION_LAST_SEEN = "kiosk_last_seen"
 def is_trusted_screen(request) -> bool:
     if not settings.KIOSK_REQUIRE_DEVICE:
         return True
-    if request.user.is_authenticated and request.user.is_staff:
+    # A signed-in staff parent (with a second factor, ADR 0005) can see kiosk pages
+    # to enroll a screen.
+    if request.user.is_authenticated and request.user.is_staff and request.user.is_verified():
         return True
     return KioskDevice.from_token(request.COOKIES.get(DEVICE_COOKIE)) is not None
 
