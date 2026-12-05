@@ -13,6 +13,7 @@ urlpatterns = [
     path("people", views.people, name="people"),
     path("people/<slug:slug>/pin", views.set_pin, name="set_pin"),
     path("people/<slug:slug>/unlock", views.unlock, name="unlock"),
+    path("people/<slug:slug>/theme-lock", views.theme_lock, name="theme_lock"),
     path("points", views.points, name="points"),
     path("screens", views.screens, name="screens"),
     path("screens/<int:device_id>/revoke", views.revoke_screen, name="revoke_screen"),

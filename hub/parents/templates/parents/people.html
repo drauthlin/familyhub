@@ -7,13 +7,19 @@
       <span class="chore-icon" aria-hidden="true">{{ p.avatar }}</span>
       <span class="admin-main">
         <span class="admin-title">{{ p.display_name }}</span>
-        <span class="admin-meta">{{ p.get_role_display }}{% if not p.has_pin %} · no PIN yet{% endif %}{% if p.locked %} · <strong class="is-warn">locked out</strong>{% endif %}</span>
+        <span class="admin-meta">{{ p.get_role_display }}{% if not p.has_pin %} · no PIN yet{% endif %}{% if p.locked %} · <strong class="is-warn">locked out</strong>{% endif %}{% if p.theme_locked %} · theme locked{% endif %}</span>
       </span>
       {% if p.can_set %}
         {% if p.locked %}
           <form method="post" action="{% url 'parents:unlock' p.slug %}">{% csrf_token %}<button type="submit" class="nav-button">Unlock</button></form>
         {% endif %}
         <a class="nav-button" href="{% url 'parents:set_pin' p.slug %}">Set PIN</a>
+      {% endif %}
+      {% if p.is_kid %}
+        <form method="post" action="{% url 'parents:theme_lock' p.slug %}">{% csrf_token %}
+          <input type="hidden" name="locked" value="{% if p.theme_locked %}0{% else %}1{% endif %}">
+          <button type="submit" class="nav-button">{% if p.theme_locked %}🔓 Unlock theme{% else %}🔒 Lock theme{% endif %}</button>
+        </form>
       {% endif %}
     </li>
   {% endfor %}
