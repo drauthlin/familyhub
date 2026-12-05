@@ -1,4 +1,4 @@
-"""Pick the theme to show (M16): manual override, then holiday, then season."""
+"""Pick the theme to show (M16): manual override, birthday, event, holiday, then season."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from datetime import date
 
 from hub.core import clock
 from hub.kiosk.access import current_profile
-from hub.themes import calendar, registry
+from hub.themes import calendar, personal, registry
 from hub.themes.models import ThemeOverride
 from hub.themes.registry import Theme
 
@@ -23,8 +23,9 @@ PREVIEW_SECONDS = 30
 class Resolved:
     theme: Theme
     reason: str
-    source: str  # "override" | "holiday" | "season" | "person" | "preview" | "default"
+    source: str  # "override" | "birthday" | "event" | "holiday" | "season" | "person" | ...
     preview_seconds: int = 0
+    greeting: str = ""  # "Happy birthday Brian" on a shown birthday, else ""
 
 
 def _until(day: date) -> str:
@@ -38,6 +39,19 @@ def _resolve(today: date) -> Resolved:
         if theme is not None:
             when = f"until {_until(override.ends_on)}" if override.ends_on else "(until cleared)"
             return Resolved(theme, f"Manual override {when}", "override")
+    names = personal.birthday_names(today)
+    if names:
+        who = personal.join_names(names)
+        return Resolved(
+            registry.THEMES["birthday"],
+            f"Birthday: {who}",
+            "birthday",
+            greeting=f"Happy birthday {who}",
+        )
+    match = personal.event_today(today)
+    if match is not None:
+        span = calendar.span_label(match.start, match.end)
+        return Resolved(match.theme, f"Event: {match.event.name} ({span})", "event")
     window = calendar.holiday_for(today)
     if window is not None:
         theme = registry.get(window.slug)
@@ -60,9 +74,9 @@ def personal_theme(profile) -> Theme | None:
 def active_theme(today: date, profile=None) -> Resolved:
     """The theme for `today`, for this person if given. Never raises: errors mean Default."""
     try:
-        personal = personal_theme(profile)
-        if personal is not None:
-            return Resolved(personal, "Your own theme", "person")
+        own = personal_theme(profile)
+        if own is not None:
+            return Resolved(own, "Your own theme", "person")
         return _resolve(today)
     except Exception:
         log.warning("Theme resolution failed; using the Default theme", exc_info=True)

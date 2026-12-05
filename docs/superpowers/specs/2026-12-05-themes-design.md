@@ -49,7 +49,7 @@ On a person's own view after their PIN, their chosen theme comes first, unless a
 ## Rendering
 
 - A context processor calls `active_theme()` for every kiosk page and the pager shell. The base template writes one `<style id="theme">:root{...}</style>` after `kiosk.css`, plus the motif and any greeting next to the household name. Pager fragments inherit it (same document).
-- `theme.js` polls `/kiosk/theme` (tiny JSON: slug) every 10 minutes. If it differs from the page's `data-theme`, and no PIN pad is open, and night mode is off, it reloads. Standalone pages already reload on idle.
+- `theme.js` polls `/kiosk/theme` (tiny JSON: slug, plus an optional `greeting` only when a birthday greeting is showing) every 10 minutes. If the slug differs from the page's `data-theme`, or the greeting differs from its `data-theme-greeting`, and no PIN pad is open, and night mode is off, it reloads. Standalone pages already reload on idle.
 
 ## Tests
 

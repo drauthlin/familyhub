@@ -7,8 +7,10 @@ from datetime import date, timedelta
 from django import forms
 
 from hub.chores.models import WEEKDAY_NAMES, Chore, weekdays_mask
+from hub.core import clock
 from hub.profiles.models import Profile
 from hub.themes import registry
+from hub.themes.models import ThemeEvent
 
 ICONS = [
     "🐈",
@@ -117,3 +119,32 @@ class ThemeForm(forms.Form):
     def last_day(self, today: date) -> date | None:
         days = int(self.cleaned_data.get("duration") or 0)
         return today + timedelta(days=days - 1) if days else None
+
+
+class BirthdayForm(forms.Form):
+    """A person's birthday and whether the family screen greets them on it."""
+
+    birthday = forms.DateField(required=False)
+    show_birthday = forms.BooleanField(required=False)
+
+    def clean_birthday(self):
+        value = self.cleaned_data.get("birthday")
+        if value and value > clock.local_now().date():
+            raise forms.ValidationError("That date is in the future.")
+        return value
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("show_birthday") and not cleaned.get("birthday") and not self.errors:
+            self.add_error("show_birthday", "Add the date first, or turn this off.")
+        return cleaned
+
+
+class ThemeEventForm(forms.ModelForm):
+    """A family event with its own theme. Date and length rules live on the model."""
+
+    slug = forms.ChoiceField(choices=[(slug, t.name) for slug, t in registry.THEMES.items()])
+
+    class Meta:
+        model = ThemeEvent
+        fields = ["name", "starts_on", "ends_on", "slug", "repeats_yearly"]

@@ -2,7 +2,10 @@ from __future__ import annotations
 
 from datetime import date
 
+from django.core.exceptions import ValidationError
 from django.db import models
+
+from hub.themes import calendar, registry
 
 
 class ThemeOverride(models.Model):
@@ -35,3 +38,36 @@ class ThemeOverride(models.Model):
     def clear(cls) -> bool:
         deleted, _ = cls.objects.filter(pk=1).delete()
         return bool(deleted)
+
+
+class ThemeEvent(models.Model):
+    """A family event with its own look, such as the first day of school."""
+
+    name = models.CharField(max_length=60)
+    starts_on = models.DateField()
+    ends_on = models.DateField(help_text="Last day it applies.")
+    slug = models.CharField(max_length=40)
+    repeats_yearly = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["starts_on", "id"]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.span_label})"
+
+    @property
+    def span_label(self) -> str:
+        return calendar.span_label(self.starts_on, self.ends_on)
+
+    def occurrence_on(self, day: date) -> tuple[date, date] | None:
+        return calendar.event_occurrence(day, self.starts_on, self.ends_on, self.repeats_yearly)
+
+    def clean(self) -> None:
+        if self.slug and registry.get(self.slug) is None:
+            raise ValidationError({"slug": "Pick one of the themes."})
+        if self.starts_on and self.ends_on:
+            if self.ends_on < self.starts_on:
+                raise ValidationError({"ends_on": "The last day can't be before the first day."})
+            if self.repeats_yearly and (self.ends_on - self.starts_on).days >= 365:
+                raise ValidationError({"ends_on": "A yearly event can last at most 364 days."})

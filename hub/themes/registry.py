@@ -20,7 +20,7 @@ DEFAULT_SWATCH = ("#0b1220", "#131c2e", "#38bdf8")  # kiosk.css :root, for the a
 class Theme:
     slug: str
     name: str
-    kind: str  # "default" | "season" | "holiday"
+    kind: str  # "default" | "season" | "holiday" | "event"
     motif: str = ""
     bg: str = ""
     panel: str = ""
@@ -63,7 +63,12 @@ class Theme:
 
     @property
     def get_kind_label(self) -> str:
-        return {"default": "Today's look", "season": "Season", "holiday": "Holiday"}[self.kind]
+        return {
+            "default": "Today's look",
+            "season": "Season",
+            "holiday": "Holiday",
+            "event": "Special day",
+        }[self.kind]
 
 
 def _build() -> dict[str, Theme]:
@@ -204,6 +209,17 @@ def _build() -> dict[str, Theme]:
             "#7f1d1d",
             "#fca5a5",
             "#a8c4ae",
+        ),
+        Theme(
+            "birthday",
+            "Birthday",
+            "event",
+            "🎂🎈🎉",
+            "#170b2b",
+            "#25133f",
+            "#5b2f8f",
+            "#ff9ad5",
+            "#c6b4e0",
         ),
     ]
     return {t.slug: t for t in themes}

@@ -1,0 +1,22 @@
+{% extends "parents/base.html" %}
+{% block panel %}
+<form class="event-form admin-form" method="post" autocomplete="off">
+  {% csrf_token %}
+  <p class="field-label field-wide">{{ target.avatar }} Birthday for {{ target.display_name }}</p>
+  <p class="panel-note field-wide">Only the month and day are used, and only for the greeting on the family screen. No age is ever shown. The greeting uses first names and appears only when it is turned on here.</p>
+  <div class="field">
+    <label for="id_birthday">Birthday</label>
+    <input type="date" name="birthday" id="id_birthday" value="{{ birthday_text }}">
+    {% for e in form.birthday.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+  </div>
+  <div class="field">
+    <span class="field-label">On the family screen?</span>
+    <label class="toggle"><input type="checkbox" name="show_birthday"{% if show_checked %} checked{% endif %}> <span>Greet {{ target.display_name }} on their birthday</span></label>
+    {% for e in form.show_birthday.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+  </div>
+  <div class="form-actions">
+    <a class="nav-button" href="{% url 'parents:people' %}">Cancel</a>
+    <button type="submit" class="done-button">Save</button>
+  </div>
+</form>
+{% endblock %}

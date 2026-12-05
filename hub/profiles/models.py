@@ -41,6 +41,15 @@ class Profile(models.Model):
     theme_locked = models.BooleanField(
         default=False, help_text="A parent froze this person on the household theme."
     )
+    birthday = models.DateField(
+        null=True,
+        blank=True,
+        help_text="Optional. Only the month and day are used; no age is ever shown.",
+    )
+    show_birthday = models.BooleanField(
+        default=False,
+        help_text="Opt-in: greet this person on the family screen on their birthday.",
+    )
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         null=True,

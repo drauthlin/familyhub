@@ -197,6 +197,7 @@ All tables have `created_at` / `updated_at`. Timestamps are UTC.
 | 15 | Swipeable kiosk pages | Home, Week, Shopping and Notes as full-screen pages with a tab bar; scroll-snap swiping, URL hash, idle return to Home (spec in `docs/superpowers/specs/2026-12-04-swipeable-pages-design.md`) | shell and lazy panels, read-only notes, device rule, standalone pages unchanged |
 | 16A | Household themes | Seasonal and holiday looks for the kiosk (palette plus emoji motif, night mode still dims over them), computed holiday dates, a parent Themes page with override, 30-second preview and audit log (spec in `docs/superpowers/specs/2026-12-05-themes-design.md`) | registry readability and secular motifs, calendar rules, resolver, kiosk rendering, parent page |
 | 16B | Per-person themes | A "My theme" picker on each person's view (kid-friendly short list), parent lock for kids from People, audit log (spec in `docs/superpowers/specs/2026-12-05-themes-design.md`) | resolution, picker, lock, kiosk session behavior |
+| 16C | Birthdays and family events | Birthday theme with a first-name greeting on the family view (opt-in per person), `ThemeEvent` rows managed on the Themes page with yearly repeat, audit log (spec in `docs/superpowers/specs/2026-12-05-themes-design.md`) | date rules (Feb 29, year-spanning), resolution order, privacy, greeting rendering, parent forms |
 
 ## Dependencies to approve now (for milestone 1)
 
@@ -238,7 +239,7 @@ Fits the current design: the kiosk styles are driven by CSS variables, so a them
 - No new dependencies; theme definitions live in the database or a JSON file.
 - **Per-person themes:** each person picks their own theme from "🎨 My theme" on their own view. Kids choose from Default and the four seasons; parents choose from all themes. The choice is stored on the profile and applies while that person's view is open after their PIN; the family view keeps the household theme. A parent can lock a kid onto the household theme from Parent tools, People.
 - Suggested slot: Phase 2.5, after the parent admin view (milestone 12), since overrides need admin.
-- **Status:** stages A and B (household themes, per-person themes with parent lock) are built as M16A and M16B. Stage C (birthdays and events) follows. Spec: `docs/superpowers/specs/2026-12-05-themes-design.md`.
+- **Status:** stages A, B and C (household themes, per-person themes with parent lock, birthdays and family events) are built as M16A, M16B and M16C. Spec: `docs/superpowers/specs/2026-12-05-themes-design.md`.
 
 ### Customizable screens and swiping between pages
 

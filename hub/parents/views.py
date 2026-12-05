@@ -33,14 +33,16 @@ from hub.parents.forms import (
     ADJUST_CHOICES,
     ICONS,
     THEME_DURATIONS,
+    BirthdayForm,
     ChoreForm,
     PinForm,
     PointsForm,
+    ThemeEventForm,
     ThemeForm,
 )
 from hub.profiles.models import Profile
 from hub.themes import registry, resolver
-from hub.themes.models import ThemeOverride
+from hub.themes.models import ThemeEvent, ThemeOverride
 
 SECTIONS = [
     ("chores", "🧹 Chores"),
@@ -222,6 +224,58 @@ def theme_lock(request, slug: str):
     return redirect("parents:people")
 
 
+@require_http_methods(["GET", "POST"])
+@parent_required
+def set_birthday(request, slug: str):
+    """Set (or clear) a person's birthday and whether the family screen greets them."""
+    target = get_object_or_404(Profile, slug=slug, is_active=True)
+    form = BirthdayForm(
+        request.POST or None,
+        initial={"birthday": target.birthday, "show_birthday": target.show_birthday},
+    )
+    if request.method == "POST" and form.is_valid():
+        birthday = form.cleaned_data["birthday"]
+        show = form.cleaned_data["show_birthday"]
+        if (birthday, show) != (target.birthday, target.show_birthday):
+            with transaction.atomic():
+                target.birthday = birthday
+                target.show_birthday = show
+                target.save(update_fields=["birthday", "show_birthday", "updated_at"])
+                name = target.display_name
+                if show:
+                    summary = f"Set {name}'s birthday and turned the family-screen greeting on"
+                elif birthday:
+                    summary = f"Set {name}'s birthday; no greeting on the family screen"
+                else:
+                    summary = f"Cleared {name}'s birthday"
+                audit.record(
+                    "profile.birthday",
+                    summary,  # never the date: it is personal and only month and day are used
+                    source=audit_source(request),
+                    actor=request.parent,
+                    target=target,
+                    metadata={"show": show, "has_birthday": birthday is not None},
+                    request=request,
+                )
+        messages.success(request, f"Saved {target.display_name}'s birthday settings")
+        return redirect("parents:people")
+    if form.is_bound:
+        birthday_text = form.data.get("birthday", "")
+        show_checked = "show_birthday" in form.data
+    else:
+        birthday_text = target.birthday.isoformat() if target.birthday else ""
+        show_checked = target.show_birthday
+    return _page(
+        request,
+        "parents/birthday_form.html",
+        "people",
+        form=form,
+        target=target,
+        birthday_text=birthday_text,
+        show_checked=show_checked,
+    )
+
+
 # --- Points -------------------------------------------------------------------------
 
 
@@ -316,14 +370,16 @@ def revoke_screen(request, device_id: int):
 # --- Themes ---------------------------------------------------------------------------
 
 
-@require_http_methods(["GET", "POST"])
-@parent_required
-def themes(request):
-    """What the screens are showing, plus a manual override and a short preview."""
-    if request.method == "POST":
-        return _themes_post(request)
+def _themes_page(request, event_form=None):
     today = clock.local_now().date()
     override = ThemeOverride.current()
+    events = list(ThemeEvent.objects.all())
+    for event in events:
+        event.theme = registry.get(event.slug)
+    if event_form is None:
+        event_form = ThemeEventForm(
+            initial={"starts_on": today, "ends_on": today, "repeats_yearly": True}
+        )
     return _page(
         request,
         "parents/themes.html",
@@ -332,7 +388,18 @@ def themes(request):
         override=override if override is not None and override.is_active_on(today) else None,
         themes=list(registry.THEMES.values()),
         durations=THEME_DURATIONS,
+        events=events,
+        event_form=event_form,
     )
+
+
+@require_http_methods(["GET", "POST"])
+@parent_required
+def themes(request):
+    """What the screens are showing, plus a manual override, a short preview and events."""
+    if request.method == "POST":
+        return _themes_post(request)
+    return _themes_page(request)
 
 
 def _themes_post(request):
@@ -382,6 +449,52 @@ def _themes_post(request):
         request=request,
     )
     messages.success(request, f"Showing {theme.name}{until}")
+    return redirect("parents:themes")
+
+
+@require_POST
+@parent_required
+def theme_event_add(request):
+    form = ThemeEventForm(request.POST)
+    if not form.is_valid():
+        return _themes_page(request, event_form=form)
+    with transaction.atomic():
+        event = form.save()
+        theme = registry.THEMES[event.slug]
+        audit.record(
+            "theme.event_add",
+            f"Added the event {event.name} ({event.span_label}) with the {theme.name} theme",
+            source=audit_source(request),
+            actor=request.parent,
+            target=event,
+            metadata={
+                "slug": event.slug,
+                "starts_on": event.starts_on.isoformat(),
+                "ends_on": event.ends_on.isoformat(),
+                "repeats_yearly": event.repeats_yearly,
+            },
+            request=request,
+        )
+    messages.success(request, f"Added “{event.name}”")
+    return redirect("parents:themes")
+
+
+@require_POST
+@parent_required
+def theme_event_delete(request, event_id: int):
+    event = get_object_or_404(ThemeEvent, pk=event_id)
+    with transaction.atomic():
+        audit.record(
+            "theme.event_delete",
+            f"Deleted the event {event.name} ({event.span_label})",
+            source=audit_source(request),
+            actor=request.parent,
+            target=event,
+            metadata={"slug": event.slug},
+            request=request,
+        )
+        event.delete()
+    messages.success(request, f"Deleted “{event.name}”")
     return redirect("parents:themes")
 
 
