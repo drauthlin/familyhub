@@ -18,7 +18,9 @@ Nothing in this repo has run on the Mac mini or the touchscreen yet, neither of 
 Two warnings that are not ⚠️ because the code says so:
 
 - **Never run `docker compose down -v`.** It deletes the `pgdata` volume (the whole database) and `caddy_data` (the certificates). Plain `docker compose down` is safe.
-- **Dev PIN 1234.** Whenever the web container starts with `HA_MODE=mock`, every profile without a PIN gets the PIN `1234` (`scripts/entrypoint.sh`, `seed_profiles --dev-pins`). Those PINs stay after you switch to live. Set real PINs (section 2, step 8) and confirm 1234 is rejected (checklist in section 11).
+- **Dev PIN 1234.** Whenever the web container starts with `HA_MODE=mock`, every profile without a PIN gets the PIN `1234` (`scripts/entrypoint.sh`, `seed_profiles --dev-pins`). That is why production starts with `HA_MODE=live` from the first boot, and why every real PIN is set *before* the kiosk is enrolled. If you ever run mock mode on the Mac mini (the fallback in section 11), check afterwards that no profile still has 1234.
+
+**Defaults I chose for Scott (change any of them):** production starts directly in live mode (HA and its token exist by then; mock-mode rehearsal belongs on the MacBook); FileVault versus automatic restart is left as your decision (section 3.2); the kiosk is enrolled with a USB keyboard, a password and an authenticator code (section 5, step 9).
 
 ## 1. What you need before you start
 
@@ -30,7 +32,9 @@ Two warnings that are not ⚠️ because the code says so:
 | Hub name | `hub.hladkygrant.com`, answered only by AdGuard (no public record). |
 | Accounts | Cloudflare (DNS and an API token), GoDaddy (registrar, nameservers), Google (calendars, through HA), UniFi admin, GitHub access to clone the repo. |
 | Password manager | For `.env` secrets, the HA token, the Cloudflare token and the database passwords. |
-| USB keyboard | For enrolling the kiosk (step 5 of section 4 and section 5 explain why). |
+| USB keyboard | For enrolling the kiosk (section 5, step 9, explains why). |
+| Authenticator app | On Scott's phone, set up before the kiosk section: enrolling the kiosk needs a password plus a 6-digit code. |
+| Fixed addresses | DHCP reservations (or static IPs) for the Mac mini, the HA VM and the kiosk computer. This document assumes `192.168.20.10`, `192.168.20.11` and `192.168.40.10` never change. |
 | Network rules | CLAUDE.md: kids reach the app only on 443. [remote-access.md section 4](remote-access.md#4-firewall-who-reaches-port-443) lists the rules. |
 
 ## 2. Order of operations
@@ -39,22 +43,21 @@ Do the steps in this order. Each step ends with something you can check before g
 
 | # | Step | Where | Check before moving on |
 |---|---|---|---|
-| 1 | Mac mini host setup | [section 3](#3-mac-mini-host-setup) | Mac mini restarts by itself after a power cut |
-| 2 | Home Assistant VM and integrations | [ha-setup.md](ha-setup.md) steps 1 to 6 | `http://192.168.20.11:8123` loads; token created |
-| 3 | Hub in mock mode on the Mac mini | [section 4](#4-install-and-configure-the-hub-in-production) steps 1 to 7 | `/healthz` returns `"status": "ok"` |
-| 4 | HTTPS and DNS | [remote-access.md](remote-access.md) steps 1 to 5 | `https://hub.hladkygrant.com/healthz` works from a laptop |
-| 5 | Switch to live Home Assistant | [ha-setup.md step 8](ha-setup.md#8-switch-family-hub-to-live-and-check-it) | `/healthz` shows `"mode": "live", "ok": true` |
-| 6 | Parent sign-in | [section 4, step 9](#4-install-and-configure-the-hub-in-production) | Scott signs in with a passkey; Kathleen next |
+| 1 | Mac mini host setup | [section 3](#3-mac-mini-host-setup) | Mac mini restarts by itself after a power cut (or you have decided it should not, section 3.2) |
+| 2 | Home Assistant VM, integrations and the `hub-service` token | [ha-setup.md](ha-setup.md) steps 1 to 6 | `http://192.168.20.11:8123` loads; token created for a **non-administrator** `hub-service` user |
+| 3 | Hub on the Mac mini, live HA, HTTPS still off | [section 4](#4-install-and-configure-the-hub-in-production) steps 1 to 7 | `curl -s http://localhost:8000/healthz` shows `"status": "ok"` and `"mode": "live", "ok": true` |
+| 4 | HTTPS and DNS. Only now turn on `COMPOSE_PROFILES=https` and `HUB_HTTPS=1` in `.env` ("turn on in order step 4 (remote-access.md step 5)") | [remote-access.md](remote-access.md) steps 1 to 5 | `https://hub.hladkygrant.com/healthz` works from a laptop |
+| 5 | Parent sign-in, authenticator app and passkeys | [section 4, step 8](#4-install-and-configure-the-hub-in-production) | Scott signs in with a passkey and has an authenticator app; Kathleen next |
+| 6 | Family onboarding: **every PIN set**, chores, themes | steps below | Every person has a real PIN |
 | 7 | Kiosk computer and enrollment | [section 5](#5-the-kiosk-computer) | Kiosk shows Home after a reboot |
-| 8 | Family onboarding | steps below | Every person has a real PIN |
-| 9 | Backups | [section 7](#7-backups-and-restore) | A backup restored into a scratch database |
-| 10 | Acceptance test | [section 6](#6-touch-acceptance-test-on-the-real-screen) and [section 11](#11-final-acceptance-checklist) | All boxes ticked |
+| 8 | Backups | [section 7](#7-backups-and-restore) | A backup restored into a scratch database |
+| 9 | Acceptance test | [section 6](#6-touch-acceptance-test-on-the-real-screen) and [section 11](#11-final-acceptance-checklist) | All boxes ticked |
 
-**Family onboarding (step 8)** ⚠️. Do this from Scott's phone or laptop after step 6, because the PIN pad on the kiosk needs a PIN to get in and profiles start without one in live mode:
+**Family onboarding (step 6)** ⚠️. Do this from Scott's phone or laptop after step 5, **before the kiosk is enrolled**. In live mode profiles are created with no PIN, so nobody has a way into their own view yet:
 
 1. Sign in at `https://hub.hladkygrant.com/account/login`, open **Parent tools**, **People & PINs** (`/parent/people`). Set a PIN for every person. The page says the admin parent can set anyone's PIN (`hub/parents/templates/parents/people.html`).
 2. In the same page, set birthdays and turn the greeting on for whoever wants it (opt-in, off by default). Nothing but first names appears on the kiosk.
-3. **Chores:** in mock mode the entrypoint seeds six sample chores if none exist (`seed_chores`); in live mode it does not. Add the real chores under **Chores**, and delete or deactivate the samples if they came from a mock-mode start.
+3. **Chores:** in live mode the entrypoint does not seed sample chores (mock mode seeds six if none exist). Add the real chores under **Chores**.
 4. **Themes:** the kiosk picks a theme by season and holiday on its own. Under **Themes**, add family events (first day of school, Camp Quest week) and try the 30-second preview. Kids pick their own from "My theme" on their view; a parent can lock a kid onto the house theme.
 5. Check the **Activity** page shows your changes (the audit log).
 
@@ -87,7 +90,9 @@ The hub's autostart chain needs a logged-in user: OrbStack (and UTM, for Home As
 | FileVault **off**, automatic login on (System Settings, Users & Groups, "Automatically log in as") | Mac boots, logs in, starts OrbStack and UTM, hub comes back with nobody home | Anyone with physical access to the Mac mini can read the disk and sees the logged-in desktop. The database holds PIN hashes, the audit log and `.env` (HA token, Cloudflare token). |
 | FileVault **on** | The Mac stops at the FileVault password screen at boot. **The hub, Home Assistant and AdGuard (DNS for the whole house) stay down until someone types the password.** | Strong protection against theft of the disk. Automatic login is not available while FileVault is on. |
 
-There is no setting that gives both. This is Scott's call; the document does not decide it. If the Mac mini sits in a locked, central place and the main risk is a power cut while the family is away, auto-login is the practical choice. Whichever you choose, write it down in your password manager notes so the recovery step is known.
+There is no setting that gives both. **Decide this before go-live.** This is Scott's call; the document does not decide it. If the Mac mini sits in a locked, central place and the main risk is a power cut while the family is away, auto-login is the practical choice. Whichever you choose, write it down in your password manager notes so the recovery step is known.
+
+Decide the same way about **macOS automatic updates**: an update can restart the Mac mini at a time you did not pick, and with FileVault on that restart stops at the password screen. Either schedule updates by hand when someone is home, or accept the risk with auto-login. Also see 7.3: scheduled backups only run while a user is logged in.
 
 ### 3.3 OrbStack start at login ⚠️
 
@@ -132,38 +137,49 @@ AdGuard Home also runs natively on the Mac mini. Confirm it starts at boot too, 
 
    If `python3` is missing, `openssl rand -hex 40` works for the secret key too.
 
-4. **Set these in `.env`.** With `DJANGO_DEBUG=0`, the first four are required or the app does not start (`config/settings.py`: no secret key raises `ImproperlyConfigured`; compose defaults `DJANGO_DEBUG` to **1**, so a missing line means debug mode):
+4. **Set these in `.env`.** `.env.example` already contains uncommented lines for `DJANGO_DEBUG`, `HUB_HOSTNAME`, `POSTGRES_PASSWORD` and `HA_MODE`, so **edit those existing lines; do not append duplicates** (a duplicate silently overrides, depending on order). After editing, check:
 
    ```sh
-   # Required
+   grep -E '^(DJANGO_DEBUG|HUB_HOSTNAME|POSTGRES_PASSWORD|HA_MODE)=' .env     # each should appear exactly once
+   ```
+
+   What the code enforces and what it does not: `DJANGO_SECRET_KEY` is enforced (with `DJANGO_DEBUG=0` the app refuses to start without it: `config/settings.py` raises `ImproperlyConfigured`). The others have unsafe defaults that the app will happily run with: `DJANGO_DEBUG` defaults to **1** in `docker-compose.yml` (debug mode, and kiosk enrollment is not required), `HUB_HOSTNAME` defaults to `localhost` (passkeys then bind to the wrong name and break), and `POSTGRES_PASSWORD` defaults to `hub`.
+
+   ```sh
+   # Required in practice
    DJANGO_DEBUG=0
    DJANGO_SECRET_KEY=<generated>
    HUB_HOSTNAME=hub.hladkygrant.com
    POSTGRES_PASSWORD=<owner password>
 
-   # HTTPS (remote-access.md steps 2 and 5)
-   COMPOSE_PROFILES=https
-   HUB_HTTPS=1
+   # Home Assistant: live from the first start (HA and its token exist by now, section 2 step 2)
+   HA_MODE=live
+   HA_URL=http://192.168.20.11:8123
+   HA_TOKEN=<token of the non-administrator hub-service user>
+
+   # Keep port 8000 off the LAN
    WEB_BIND=127.0.0.1
-   ACME_EMAIL=<your email>
-   CADDY_DNS_PROVIDER=cloudflare
-   CADDY_DNS_TOKEN=<Cloudflare token limited to Zone > DNS > Edit>
 
    # Two database roles (below)
    MIGRATE_DATABASE_URL=postgres://hub:<owner password>@db:5432/hub
    DATABASE_URL=postgres://hub_app:<app password>@db:5432/hub
 
-   # Home Assistant: leave mock until section 2, step 5
-   HA_MODE=mock
-   # HA_URL=http://192.168.20.11:8123
-   # HA_TOKEN=<token>
+   # HTTPS: leave these commented out until order step 4 (remote-access.md step 5), then uncomment
+   # turn on in order step 4 (remote-access.md step 5):
+   # COMPOSE_PROFILES=https
+   # HUB_HTTPS=1
+   # ACME_EMAIL=<your email>
+   # CADDY_DNS_PROVIDER=cloudflare
+   # CADDY_DNS_TOKEN=<Cloudflare token limited to Zone > DNS > Edit>
    ```
+
+   `hub-service` must be a non-administrator HA user ([ha-setup.md step 6](ha-setup.md#6-the-hub-service-user-and-token)): its long-lived token carries that user's full rights, so an admin token would hand the hub, and anyone who gets into the container, control of all of HA.
 
    Notes from the code:
    - `DJANGO_ALLOWED_HOSTS`: the hub hostname is added automatically. Keep `localhost,127.0.0.1` (the default) because the container's own healthcheck calls `http://127.0.0.1:8000/healthz`.
    - `TIME_ZONE` defaults to `America/New_York`. Leave it unless it is wrong.
    - `KIOSK_REQUIRE_DEVICE` defaults to on when `DJANGO_DEBUG=0`. Do not turn it off.
-   - `HUB_HTTPS=1` makes session and CSRF cookies Secure and sets HSTS for one year on `hub.hladkygrant.com`. Set it once the certificate works (step 5 of [remote-access.md](remote-access.md#5-start-it)), or you will not be able to sign in over plain HTTP in the meantime.
+   - `HUB_HTTPS=1` makes session and CSRF cookies Secure and sets HSTS for one year on `hub.hladkygrant.com`. That is why it stays commented out until the certificate works (step 5 of [remote-access.md](remote-access.md#5-start-it)): with it on, you cannot sign in over plain HTTP.
    - `POSTGRES_PASSWORD` is only read when the `pgdata` volume is first created. Changing it later does not change the database password (use `ALTER ROLE`, remote-access.md section 8). Set it before the first start.
 
 5. **How the two database roles work** (read from `scripts/entrypoint.sh` and `hub/core/management/commands/ensure_app_db_role.py`). When `MIGRATE_DATABASE_URL` is set, each time the web container starts it:
@@ -173,7 +189,17 @@ AdGuard Home also runs natively on the Mac mini. Confirm it starts at boot too, 
 
    The app role's password lives only in `.env`. If `MIGRATE_DATABASE_URL` is empty, everything runs as the single owner role and none of this applies. ✅ `ensure_app_db_role` was run against a scratch database while writing this document: `hub_app` could read the audit log, got "must be owner of relation" when dropping the trigger, and got "audit_auditlog is append-only (UPDATE blocked)" on an update. Using the owner/app split with the real passwords is ⚠️.
 
-6. **Start it.**
+   **Be honest about what the split protects.** `env_file: .env` passes every `.env` value into the web container, including `MIGRATE_DATABASE_URL` (the owner password) and `CADDY_DNS_TOKEN`. So the `hub_app` role limits SQL mistakes and a compromised web session, not code that runs inside the app container, which can read the owner URL from its environment. (Open improvement: run migrations from a one-shot service so the running app never holds the owner password; see section 13.)
+
+6. **Start it.** Before the first start with HTTPS on (order step 4), make sure ports 80 and 443 are free on the Mac mini. AdGuard Home's web UI or DNS-over-HTTPS may be holding them. Both commands must print nothing:
+
+   ```sh
+   sudo lsof -nP -iTCP:443 -sTCP:LISTEN
+   sudo lsof -nP -iTCP:80 -sTCP:LISTEN
+   ```
+
+   If AdGuard holds one, move AdGuard's UI to another port before enabling Caddy. Then:
+
 
    ```sh
    docker compose up -d --build
@@ -187,34 +213,36 @@ AdGuard Home also runs natively on the Mac mini. Confirm it starts at boot too, 
 
    ```sh
    curl -s http://localhost:8000/healthz                  # on the Mac mini (port 8000 is bound to 127.0.0.1)
-   curl -s https://hub.hladkygrant.com/healthz            # from any computer once DNS and the certificate are in place
+   curl -s https://hub.hladkygrant.com/healthz            # from any computer once order step 4 (DNS and certificate) is done
    docker compose ps                                      # web and db should say (healthy)
    docker compose logs --tail=100 web
    docker compose logs --tail=100 caddy
    ```
 
-   ✅ In mock mode on the MacBook `/healthz` returns `{"status": "ok", "db": true, "ha": {"mode": "mock", "ok": true, ...}, "live": {...}}`. It returns HTTP 503 only if the database is down; HA being down does not make it unhealthy.
+   Expect `"mode": "live", "ok": true` in the `ha` part. ✅ In mock mode on the MacBook `/healthz` returns `{"status": "ok", "db": true, "ha": {"mode": "mock", "ok": true, ...}, "live": {...}}`; the live shape is ⚠️. It returns HTTP 503 only if the database is down; HA being down does not make it unhealthy.
 
-8. **Set real PINs and the first parent sign-in.** In live mode, profiles are created with no PIN. You need a parent sign-in first (step 9) and then set PINs under **People & PINs**. In mock mode, profiles get 1234 on first start, so change those too.
-
-9. **Parent sign-in** (ADR 0005). On the Mac mini:
+8. **Parent sign-in** (ADR 0005). On the Mac mini:
 
    ```sh
    docker compose exec web python manage.py parent_login scott
    docker compose exec web python manage.py parent_login kathleen
    ```
 
-   Each asks for a password of at least 12 characters (never shown or logged), and marks Scott (the `is_admin` profile) as staff and superuser. Then sign in at `/account/login`, open **Sign-in methods** and add a passkey (needs HTTPS on the real hostname) and, as backup, an authenticator app. Parent tools only open after one of the two is set up.
+   Each asks for a password of at least 12 characters (never shown or logged), and marks Scott (the `is_admin` profile) as staff and superuser. Kathleen is **not** staff: she can use Parent tools but cannot enroll a screen or use `/admin/`. Then sign in at `/account/login`, open **Sign-in methods** and add a passkey (needs HTTPS on the real hostname). **Also add an authenticator app for Scott now**, not later: enrolling the kiosk (section 5, step 9) needs the password plus a 6-digit code, because a passkey on the kiosk computer is unlikely to work. Parent tools only open after one of the two is set up.
 
-   **You do not need `createsuperuser`.** README mentions it, but kiosk enrollment and the Django admin both require a staff user *with a second factor* (`hub/accounts/access.py`: `verified_staff_required`; `hub/kiosk/access.py`), and a bare superuser has none. `parent_login` plus a passkey or authenticator app is the path the code supports. If you want a fallback account anyway, `docker compose exec web python manage.py createsuperuser` still works, but it still needs a second factor to enroll a screen.
+   **You do not need `createsuperuser`.** README used to say so, but kiosk enrollment and the Django admin both require a staff user *with a second factor* (`hub/accounts/access.py`: `verified_staff_required`; `hub/kiosk/access.py`), and a bare superuser has none.
+
+9. **Set every PIN** (section 2, family onboarding). Do it before enrolling the kiosk.
 
 10. **Enroll the kiosk** is in section 5, step 9 (it needs the kiosk running).
 
 ## 5. The kiosk computer
 
-⚠️ All of this is written from documentation and **untested here**. It assumes a Debian-based Linux (Raspberry Pi OS Bookworm or Debian/Ubuntu on a mini PC) with `systemd`, `chromium` and `cage` (a small Wayland compositor built to run one fullscreen app) from the distro packages. Package and binary names differ (`chromium` vs `chromium-browser`); adjust. On Raspberry Pi OS the default desktop and its display manager would also compete for the screen: use the Lite image or disable the display manager (`sudo systemctl set-default multi-user.target`), so cage owns the display.
+⚠️ All of this is written from documentation and **untested here**. It assumes a Debian-based Linux (Raspberry Pi OS Bookworm or Debian/Ubuntu on a mini PC) with `systemd`, `chromium` and `cage` (a small Wayland compositor built to run one fullscreen app) from the distro packages. Package and binary names differ (`chromium` vs `chromium-browser`); adjust. On Raspberry Pi OS the default desktop and its display manager would also compete for the screen: use the Lite image. On an image with a desktop, disable its display manager (for example `sudo systemctl disable lightdm`, or whichever it uses) and keep `multi-user.target` as the default target, so cage owns the display.
 
 If you would rather use X11, the equivalent is: auto-login to a minimal X session that runs `unclutter`, `xset` and Chromium from its autostart. The cage approach is shown because it is one small unit file and has no desktop to leave open.
+
+0. **Updates.** Kiosk OS unattended upgrades can change Chromium's behavior (flags that worked can stop working). Update on purpose, with someone at the screen, not by surprise: turn off automatic upgrades for `chromium` or the whole system and re-run section 6 after each update.
 
 1. **Install** (adjust package names):
 
@@ -244,6 +272,8 @@ If you would rather use X11, the equivalent is: auto-login to a minimal X sessio
      --disable-infobars \
      --no-first-run \
      --disable-session-crashed-bubble \
+     --hide-crash-restore-bubble \
+     --ozone-platform=wayland \
      --overscroll-history-navigation=0 \
      --disable-pinch \
      --touch-events=enabled \
@@ -262,9 +292,10 @@ If you would rather use X11, the equivalent is: auto-login to a minimal X sessio
    |---|---|
    | `--kiosk` | Fullscreen with no address bar or tabs. |
    | `--noerrdialogs` | Suppresses Chromium's own error dialogs. |
-   | `--disable-infobars` | No "Chromium is being controlled" or update bars. |
+   | `--disable-infobars` | A long-standing flag that current Chromium likely ignores. Harmless; drop it if you prefer. |
    | `--no-first-run` | Skips the first-run welcome and default-browser prompt. |
-   | `--disable-session-crashed-bubble` | No "Restore pages?" bubble after a crash or power cut. |
+   | `--disable-session-crashed-bubble` and `--hide-crash-restore-bubble` | Both aim at the "Restore pages?" bubble after a crash or power cut. The first is probably ignored by current Chromium and the second is the newer flag; I am unsure which one your version honors, so both are listed. Test by killing Chromium (`pkill chromium`) or pulling the power. |
+   | `--ozone-platform=wayland` | Runs Chromium as a native Wayland client, which cage needs. Whether the flag is required or `--ozone-platform-hint=auto` is enough depends on the Chromium version. |
    | `--overscroll-history-navigation=0` | A sideways swipe at the edge of a page does not trigger browser back/forward. Matters here because the hub is itself swipeable. |
    | `--disable-pinch` | Two-finger pinch does not zoom the page. |
    | `--touch-events=enabled` | Forces touch events on. It is the default when a touchscreen is detected; it is here as a safety net. |
@@ -292,23 +323,21 @@ If you would rather use X11, the equivalent is: auto-login to a minimal X sessio
    StandardError=journal
    UtmpIdentifier=tty7
    UtmpMode=user
-   Environment=XDG_RUNTIME_DIR=/run/user/%U
    ExecStart=/usr/bin/cage -- /usr/local/bin/hub-kiosk.sh
    Restart=always
    RestartSec=5
 
    [Install]
-   WantedBy=graphical.target
+   WantedBy=multi-user.target
    ```
 
    ```sh
    sudo systemctl daemon-reload
-   sudo systemctl set-default graphical.target
    sudo systemctl enable --now hub-kiosk.service
    journalctl -u hub-kiosk.service -f
    ```
 
-   `Restart=always` is what restarts Chromium if it crashes: when Chromium exits, cage exits, systemd starts it again after 5 seconds. This gives "auto-login" in effect: the `kiosk` user's session is started by the service, not by a login screen.
+   This unit is unverified. It relies on `PAMName=login` (and `pam_systemd`) to create the user's runtime directory, and I do not know whether cage needs its own PAM file on your distro; if cage cannot find `XDG_RUNTIME_DIR`, start there. `Restart=always` is what restarts Chromium if it crashes: when Chromium exits, cage exits, systemd starts it again after 5 seconds. This gives "auto-login" in effect: the `kiosk` user's session is started by the service, not by a login screen.
 
 5. **Hide the mouse cursor.** With only a touchscreen attached there is normally no visible pointer, but I could not confirm exactly how cage treats the cursor, so check on the real screen. If a cursor shows (a USB mouse is plugged in, for example), unplug the mouse for normal running. On X11 the usual tool is `unclutter -idle 0 -root`.
 
@@ -326,7 +355,7 @@ If you would rather use X11, the equivalent is: auto-login to a minimal X sessio
 
    `systemd-timesyncd` or `chrony` are the usual choices. A Raspberry Pi has no battery-backed clock, so after a power cut it starts with a wrong time until NTP answers. The IoT VLAN needs outbound NTP (or a local NTP server) and DNS to AdGuard (`192.168.20.10`); check the UniFi rules allow that.
 
-8. **Network and firewall.** The kiosk at `192.168.40.10` must reach the Mac mini on **TCP 443** and use AdGuard for DNS so `hub.hladkygrant.com` resolves. The rules are in [remote-access.md section 4](remote-access.md#4-firewall-who-reaches-port-443) and CLAUDE.md. Test from the kiosk:
+8. **Network and firewall.** The kiosk at `192.168.40.10` must reach the Mac mini on **TCP 443** and use AdGuard for DNS so `hub.hladkygrant.com` resolves. **remote-access.md does not cover two rules the kiosk also needs:** IoT VLAN to AdGuard (`192.168.20.10`) on port 53, UDP and TCP, and outbound NTP (or a local NTP server). Add them in UniFi and tick them in section 11. The 443 rule is in [remote-access.md section 4](remote-access.md#4-firewall-who-reaches-port-443) and CLAUDE.md. Test from the kiosk:
 
    ```sh
    getent hosts hub.hladkygrant.com        # should print the Mac mini's address
@@ -334,10 +363,11 @@ If you would rather use X11, the equivalent is: auto-login to a minimal X sessio
    ```
 
 9. **Enroll the screen** (ADR 0002). Before enrollment the kiosk shows a 403 page, "This screen isn't set up yet". With a USB keyboard on the kiosk (the app has no on-screen keyboard, and the password is at least 12 characters):
+   Kathleen's account is not staff, so only Scott can do this (it also means only Scott can open `/admin/`).
    1. Open the sign-in page. In kiosk mode there is no address bar, so click the "Parent: set up this screen" link on that 403 page (it points to `/kiosk/enroll`), which redirects to `/account/login`.
-   2. Sign in as Scott with the password plus the 6-digit authenticator code (a passkey on the kiosk computer is unlikely to be available; if it is, fine).
+   2. Sign in as Scott with the password plus the 6-digit code from his authenticator app (set up in section 4, step 8). A passkey on the kiosk computer is unlikely to work, so do not plan on one. Open improvement: a one-time enrollment code or an on-screen keyboard would remove the need for a USB keyboard (section 13); neither exists today.
    3. Open the enrollment page, name it "Front door", submit. The app sets the `fh_kiosk` cookie (HttpOnly, 5 years, Secure when the request is HTTPS) and goes to the family view.
-   4. Sign out of the parent account on the kiosk (the cookie is what keeps the screen enrolled).
+   4. **Sign out** of the parent account on the kiosk (the cookie is what keeps the screen enrolled). While a verified staff session is signed in there, anyone at the front door has Parent tools until the 30-minute idle timeout (`ACCOUNT_IDLE_MINUTES`) ends it.
 
    The enrollment cookie lives in the Chromium profile under `--user-data-dir`. If that profile is wiped, or the cookie was set over HTTP and you moved to HTTPS, enroll again, and revoke the old entry under **Parent tools, Screens**.
 
@@ -360,7 +390,7 @@ Use a parent profile and a kid profile. Expected values come from the code.
 | 7 | Kid idle timeout | A kid view returns to the family view after 2 minutes with no touch (`KIOSK_KID_IDLE_SECONDS`, 120). |
 | 8 | Parent idle timeout | A parent view (and Parent tools) returns to the family view after 5 minutes (`KIOSK_PARENT_IDLE_SECONDS`, 300). |
 | 9 | Pager returns to Home | Swipe to Week or Notes, leave it 5 minutes (fixed in code, `PAGER_IDLE_SECONDS`); it slides back to Home, and Week goes back to the current week. |
-| 10 | Night mode | After 21:00 the screen dims with the overlay. The first touch only wakes it (it does not press whatever is underneath), stays bright for 60 seconds after the last touch (`KIOSK_WAKE_SECONDS`), then dims again. To test it in the daytime, set `KIOSK_NIGHT_START` to a time a few minutes ahead in `.env`, `docker compose up -d`, and put it back after. |
+| 10 | Night mode | After 21:00 the screen dims with the overlay. The first touch only wakes it (it does not press whatever is underneath), stays bright for 60 seconds after the last touch (`KIOSK_WAKE_SECONDS`), then dims again. To test it in the daytime, set `KIOSK_NIGHT_START` to a time a few minutes ahead in `.env`, `docker compose up -d`, reload the kiosk page (or restart the kiosk service) so it picks up the new value, and put it back after (and reload again). |
 | 11 | Theme change reaches the screen | A parent preview (Parent tools, Themes) shows for 30 seconds and the page reloads back by itself. A manual override or a new event reaches the kiosk within about 10 minutes (the kiosk polls `/kiosk/theme` every 10 minutes; it never reloads at night, while a PIN pad is open or while a field has focus). Reload by hand to see it sooner. |
 | 12 | Hub restart while the kiosk is open | `docker compose restart web` on the Mac mini. Panels may show "Couldn't load this page" with a "Try again" button for a moment; the screen should recover without anyone touching the kiosk computer. Note exactly what you see. |
 | 13 | Birthday greeting | Set a parent or kid's birthday to today and the greeting on (Parent tools, People, Birthday). The family view switches to the Birthday theme and says "Happy birthday" with the first name only. Put it back afterwards. |
@@ -388,7 +418,7 @@ You can also run `libinput list-devices` (package `libinput-tools`) to see wheth
 | Caddy certificates (`caddy_data` volume) | Docker volume | Do not bother: Caddy re-issues them. Do not delete the volume repeatedly (Let's Encrypt has rate limits). |
 | The code | Git | Already in the repo. |
 
-The dump holds PIN hashes, session-related data and the audit log. It is not encrypted. Treat the backup folder as sensitive (the script makes it mode 700 and files mode 600).
+The dump is more sensitive than it looks. It holds the PIN hashes, the parents' **password hashes**, their **TOTP secret keys** (enough to generate valid sign-in codes), Django **session rows** and the audit log. It is not encrypted. Treat the backup folder like a password vault: the script makes it mode 700 and files mode 600, but a copy that leaves the machine needs its own protection (7.4).
 
 ### 7.2 Run a backup ✅
 
@@ -399,7 +429,7 @@ scripts/backup-db.sh
 
 `scripts/backup-db.sh` (POSIX sh, `set -eu`) can run from any directory: it changes to the repo root itself. It runs `pg_dump -Fc` inside the `db` container as the compose database user and database (`POSTGRES_USER` / `POSTGRES_DB`; `.env` overrides the compose defaults `hub` / `hub` because it reads them from the container's own environment). No password is read, passed or printed; the dump uses the container's local socket.
 
-It writes `family-hub-YYYYmmdd-HHMMSS.dump` into `BACKUP_DIR` (default `$HOME/family-hub-backups`, created mode 700), writes to a `.partial` file first, then checks the dump is non-empty and readable with `pg_restore --list` before renaming it. On any failure it removes the partial file and exits non-zero. It then keeps the newest `KEEP` backups (default 14) and deletes older files that match `family-hub-<digits>-<digits>.dump`. Nothing else in the folder is touched.
+It writes `family-hub-YYYYmmdd-HHMMSS.dump` into `BACKUP_DIR` (an absolute path; default `$HOME/family-hub-backups`, created mode 700; a relative path is rejected, and if the parent directory does not exist, for example an unmounted `/Volumes/Backup`, it exits 1 instead of creating it on the internal disk), writes to a `.partial` file first, then checks the dump is non-empty and readable with `pg_restore --list` before renaming it. On any failure it removes the partial file and exits non-zero. It then keeps the newest `KEEP` backups (default 14) and deletes older files. Retention only touches files named exactly `family-hub-YYYYmmdd-HHMMSS.dump`; a renamed file such as `family-hub-20261203-010101-pre-upgrade.dump` is left alone. To keep one backup permanently, copy it to another folder or rename it.
 
 ```sh
 BACKUP_DIR=/Volumes/Backup/family-hub KEEP=30 scripts/backup-db.sh
@@ -413,11 +443,11 @@ backup: ok, 84352 bytes, verified readable with pg_restore --list
 backup: done (keeping the newest 14 in /Users/you/family-hub-backups)
 ```
 
-Exit codes: 0 success, 1 failure (db not running, empty or unreadable dump), 2 bad `KEEP`.
+Exit codes: 0 success, 1 failure (db not running, empty or unreadable dump, backup disk missing), 2 bad settings (`KEEP` not a whole number of 1 or more, or has a leading zero; `BACKUP_DIR` not absolute). `*.dump` is in `.gitignore`.
 
 ### 7.3 Schedule it with launchd ⚠️
 
-The script is tested; this schedule is not. Example for a daily run at 03:15, as a LaunchAgent for the user that runs OrbStack. Save as `~/Library/LaunchAgents/com.hladkygrant.familyhub-backup.plist` and replace `USER`:
+The script is tested; this schedule is not. A LaunchAgent (the `gui` domain below) only runs while that user is logged in. With FileVault on and nobody logged in after a power cut, **backups silently stop** until someone logs in. Example for a daily run at 03:15, as a LaunchAgent for the user that runs OrbStack. Save as `~/Library/LaunchAgents/com.hladkygrant.familyhub-backup.plist` and replace `USER`:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -450,7 +480,7 @@ The script is tested; this schedule is not. Example for a daily run at 03:15, as
 ```
 
 ```sh
-mkdir -p ~/family-hub-backups
+mkdir -m 700 -p ~/family-hub-backups
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.hladkygrant.familyhub-backup.plist
 launchctl kickstart gui/$(id -u)/com.hladkygrant.familyhub-backup   # run it once now
 tail ~/family-hub-backups/backup.log
@@ -462,16 +492,18 @@ launchd gives jobs a minimal `PATH`. Run `command -v docker` in Terminal and mak
 
 A backup on the same Mac mini only protects against a bad update, not a dead disk, fire or theft. Options (none is assumed; pick one):
 
-- Time Machine to an external disk: it backs up the home folder, which includes `~/family-hub-backups`, unless you excluded it.
+- Time Machine to an external disk: it backs up the home folder, which includes `~/family-hub-backups`, unless you excluded it. The copy is only encrypted if "Encrypt backups" was chosen for that disk.
 - `rsync` or `scp` to another computer or a NAS on the network, run after the backup (a second launchd job, or a line in a wrapper script).
-- A cloud sync folder or a cloud storage upload tool. The dump is unencrypted, so encrypt it first (for example with `age` or `gpg`) if it leaves the house.
+- A cloud sync folder or a cloud storage upload tool. The dump is unencrypted (see 7.1), so encrypt it first if it leaves the house; `age`, `gpg` and Time Machine's disk encryption are all options, and this document does not choose one.
 - A USB stick rotated by hand.
 
 Whatever you pick, test it by restoring from the copy, not from the original.
 
-### 7.5 Restore ✅ (sequence tested on a scratch database)
+<a id="restore"></a>
 
-What was tested on the MacBook against the dev stack (details in "What this was tested with" below): a dump taken with the script was restored into a freshly created scratch database with `pg_restore`; row counts for `profiles_profile`, `audit_auditlog`, `chores_chore`, `chores_pointstransaction` and `django_migrations` matched the live database; both append-only triggers were present in the restored copy and an `UPDATE` on `audit_auditlog` was refused.
+### 7.5 Restore (✅ pg_restore into a scratch database; ⚠️ the drop-and-recreate on the live database and the app role coming back on `docker compose up -d web`)
+
+What was tested on the MacBook against the dev stack (details in 7.6): the full sequence below (drop, create, restore with `--no-acl`, then the entrypoint's `migrate` and `ensure_app_db_role`) was run against a scratch database named `hub_restore_test`, never against the live `hub` database, and the app role came back with its grants. Earlier: a dump taken with the script was restored into a freshly created scratch database with `pg_restore`; row counts for `profiles_profile`, `audit_auditlog`, `chores_chore`, `chores_pointstransaction` and `django_migrations` matched the live database; both append-only triggers were present in the restored copy and an `UPDATE` on `audit_auditlog` was refused.
 
 Facts the tests showed, in the order you need them:
 
@@ -480,7 +512,7 @@ Facts the tests showed, in the order you need them:
 - **The append-only triggers come back with the dump.** `audit_auditlog_no_update_delete` and `chores_points_no_update_delete` (and their functions) are part of the schema and are restored as they were. You do not recreate them.
 - Do not run `migrate` before restoring. The dump already contains the `django_migrations` table.
 
-**Restore into the production database.** Replace the file name. `POSTGRES_USER` and `POSTGRES_DB` come from the db container's environment, the same way the backup script reads them. The dump file is streamed in from the host, so nothing needs copying into the container.
+**This deletes the live database and replaces it with the file. For a test, use the scratch-database block below instead.** Replace the file name. `POSTGRES_USER` and `POSTGRES_DB` come from the db container's environment, the same way the backup script reads them. The dump file is streamed in from the host, so nothing needs copying into the container.
 
 ```sh
 cd ~/familyhub
@@ -492,17 +524,24 @@ docker compose exec -T db pg_restore --list < "$FILE" | head -20
 # 1. Stop the app so nothing is connected (the database stays up)
 docker compose stop web
 
+# 1b. Safety copy of the CURRENT data, before anything is dropped. Do not skip this.
+scripts/backup-db.sh
+
 # 2. Drop and recreate an empty database
 docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
 
 # 3. Restore without the grants; stop at the first error
 docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-acl --exit-on-error' < "$FILE"
 
+# If step 3 fails, do NOT start web. Repeat steps 2 and 3 with the safety copy you just took in 1b.
+
 # 4. Start the app: it runs migrate (a no-op or newer migrations) and ensure_app_db_role (recreates hub_app and its grants)
 docker compose up -d web
 docker compose logs --tail=30 web
 curl -s http://localhost:8000/healthz
 ```
+
+**If step 3 fails, do not start `web`.** Repeat the drop and restore (steps 2 and 3) with the safety copy you just took (the newest file in the backup folder), then start `web`.
 
 If `dropdb` says the database is being accessed by other users, something is still connected: `docker compose stop web` first, and make sure no `psql` session is open.
 
@@ -522,7 +561,7 @@ Afterwards: check Parent tools, **Activity**, still shows the old history; sign-
 **Restore into a scratch database to prove a backup works** (does not touch the live data; do this occasionally):
 
 ```sh
-docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" hub_restore_test'
+docker compose exec -T db sh -c 'dropdb --if-exists -U "$POSTGRES_USER" hub_restore_test; createdb -U "$POSTGRES_USER" hub_restore_test'
 docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d hub_restore_test --no-acl --exit-on-error' < "$FILE"
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d hub_restore_test -Atc "select count(*) from audit_auditlog"'
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "select count(*) from audit_auditlog"'
@@ -533,7 +572,15 @@ docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" hub_restore_test'
 
 ### 7.6 What this was tested with ✅
 
-On the dev MacBook, dev stack (`docker compose up -d --build`, mock mode, Postgres 17): script run from the repo root and from `/`; retention with `KEEP=2` over three runs (the oldest were deleted, an unrelated `notmine.txt` and a `family-hub-notes.dump` in the same folder were left alone); a run with the db container stopped exited 1 with no `.partial` or dump file left behind; `KEEP=abc` exited 2; restore into scratch databases with and without `--no-acl`; the `hub_app` role created, dropped and recreated around those restores. Not tested: a run from launchd, a corrupted dump failing the `pg_restore --list` check, a restore onto the real `hub` database name (the scratch tests used other names; the commands are the same except for the name), `shellcheck` (not installed on the MacBook), and anything on the Mac mini.
+On the dev MacBook, dev stack (`docker compose up -d --build`, mock mode, Postgres 17), twice (first pass and a re-test after review fixes):
+
+- Script run from the repo root and from `/`; retention with `KEEP=2` over several runs: the oldest exactly-named backups were deleted, and an unrelated `notmine.txt`, `family-hub-notes.dump`, `family-hub-20261203-010101-pre-upgrade.dump` and `family-hub-20261203-010101 copy.dump` in the same folder were left alone.
+- `KEEP=00` and `KEEP=08` exit 2 and delete nothing; `KEEP=abc` exits 2; a relative `BACKUP_DIR` exits 2; a `BACKUP_DIR` whose parent does not exist exits 1 without creating anything; a run with the db container stopped exits 1 with no `.partial` or dump file left behind.
+- Round trip: dump restored into a scratch database with `pg_restore --exit-on-error`; row counts for `profiles_profile`, `audit_auditlog`, `chores_chore`, `chores_pointstransaction` and `django_migrations` matched; both append-only triggers present and an `UPDATE` on `audit_auditlog` refused.
+- Full sequence on a scratch database named `hub_restore_test` that already held the schema: `dropdb`, `createdb`, `pg_restore --no-acl --exit-on-error` (exit 0), then the container entrypoint's `migrate` + `ensure_app_db_role` + `seed_profiles` (run with `docker compose run --rm --no-deps web uvicorn --version` and the scratch database in `DATABASE_URL`/`MIGRATE_DATABASE_URL`): `hub_app` was created, could not drop the trigger ("must be owner of relation") and was refused an `UPDATE` on the audit log.
+- Restore with and without `--no-acl`, with and without the `hub_app` role present.
+
+Not tested: a run from launchd, a corrupted dump failing the `pg_restore --list` check, the sequence against the real `hub` database name (the commands are identical apart from the name, and read the name from the container environment), `shellcheck` (not installed on the MacBook), and anything on the Mac mini.
 
 ## 8. Updating the hub
 
@@ -556,7 +603,7 @@ curl -s https://hub.hladkygrant.com/healthz
 **Rolling back.**
 
 1. If the new version did not run a migration (check the log, or `git log` for new files under `hub/*/migrations/`): `git checkout <previous commit>` and `docker compose up -d --build`.
-2. If a migration ran: going back to old code with a newer schema may not work, and Django migrations are not reliably reversible. Check out the previous commit, then **restore the backup you took in step 1** with the drop-and-recreate sequence in [7.5](#75-restore--sequence-tested-on-a-scratch-database), and `docker compose up -d --build`. Anything written between the backup and the rollback is lost, which is why you update when nobody is mid-chore.
+2. If a migration ran: going back to old code with a newer schema may not work, and Django migrations are not reliably reversible. Check out the previous commit, then **restore the backup you took in step 1** with the drop-and-recreate sequence in [7.5](#restore), and `docker compose up -d --build`. Anything written between the backup and the rollback is lost, which is why you update when nobody is mid-chore.
 3. Keep the known-good commit hash written down before you update (`git rev-parse --short HEAD`).
 
 ## 9. Day-to-day health
@@ -605,7 +652,9 @@ Tick these on the day. Anything that fails goes into the troubleshooting table (
 
 **Host**
 - [ ] Mac mini restarts after a power cut and the hub, HA and AdGuard come back without anyone touching it
-- [ ] FileVault decision recorded (section 3.2)
+- [ ] FileVault and macOS automatic-update decisions recorded (section 3.2)
+- [ ] The Mac mini, HA VM and kiosk computer have DHCP reservations or static IPs (`192.168.20.10`, `192.168.20.11`, `192.168.40.10`)
+- [ ] Ports 80 and 443 were free on the Mac mini before Caddy started (section 4, step 6)
 - [ ] `docker compose ps` shows `db` and `web` healthy (and `caddy` running)
 
 **Hub**
@@ -614,11 +663,14 @@ Tick these on the day. Anything that fails goes into the troubleshooting table (
 - [ ] `/healthz` shows `"ha": {"mode": "live", "ok": true}`
 - [ ] `http://<Mac mini address>:8000` does **not** answer from another computer (`WEB_BIND=127.0.0.1`)
 - [ ] Logs show "Database role 'hub_app' is ready"
-- [ ] Every person has a real PIN, and **1234 is rejected** for every profile
+- [ ] Every person has a real PIN, and **1234 is rejected** for every profile (confirm no profile still has the dev PIN)
+- [ ] The HA `hub-service` user is not an administrator
 - [ ] Scott and Kathleen can sign in with a passkey; the authenticator-app backup was tried once
 
 **Kiosk**
+- [ ] UniFi allows the kiosk to reach the Mac mini on 443, AdGuard on port 53 (UDP and TCP) and NTP (remote-access.md covers only the first)
 - [ ] Kiosk computer boots straight into the hub and shows Home
+- [ ] Kiosk OS automatic upgrades are off or deliberate (a Chromium update can change the flags' behavior)
 - [ ] It recovers after a power cut with the Mac mini still starting up
 - [ ] Screen is enrolled; a phone on the Kids VLAN opening the hub sees the "This screen isn't set up yet" page, not the family view
 - [ ] All items in section 6 pass on the real touchscreen
@@ -629,7 +681,7 @@ Tick these on the day. Anything that fails goes into the troubleshooting table (
 - [ ] An event added from the kiosk shows up in Google Calendar; a shopping item added on the kiosk shows up in the HA app
 
 **Backups**
-- [ ] `scripts/backup-db.sh` has run on the Mac mini and the launchd job has run on its own once
+- [ ] `scripts/backup-db.sh` has run on the Mac mini and the launchd job has run on its own once (and you know it stops if nobody is logged in)
 - [ ] A copy of the backups is somewhere off the Mac mini
 - [ ] A backup was restored into a scratch database and row counts matched
 - [ ] A recent Home Assistant backup exists; `.env` secrets are in the password manager
@@ -674,3 +726,11 @@ Two things to know: the agenda and shopping list are fixture data while in mock 
 | Swiping does not work on the touchscreen but tabs do | The panel reports mouse events, or touch is disabled | Section 6, "If the screen sends mouse events". |
 | Backup says `service "db" is not running` | OrbStack or the db container is stopped | `docker compose up -d db`, then run the backup again. A failed run leaves no partial file. |
 | `pg_restore` ends with `errors ignored on restore` | Restoring over a database that already has the tables, or a dump with grants for a role that does not exist | Use the drop-and-recreate sequence with `--no-acl` in 7.5. |
+
+## 13. Open improvements
+
+Things this runbook works around that the app does not yet do. None of them exists today.
+
+- **Kiosk enrollment without a keyboard.** A one-time enrollment code, or an on-screen keyboard, so the screen can be enrolled without a USB keyboard and a staff password.
+- **Migrations in a one-shot service.** So the running web container never holds the database owner password (see the note in section 4, step 5).
+- **Encrypted off-machine backups.** The backup script writes an unencrypted dump. `age`, `gpg` and Time Machine's disk encryption are options; none is chosen or wired in.

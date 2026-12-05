@@ -7,3 +7,4 @@ __pycache__/
 staticfiles/
 *.sqlite3
 .DS_Store
+*.dump
