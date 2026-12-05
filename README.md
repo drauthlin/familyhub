@@ -38,7 +38,7 @@ Parent tools also work from a phone or laptop, behind a real sign-in (ADR 0005).
 
 Rules: 5 wrong tries lock the account for 15 minutes. Sessions end after 12 hours, or 30 minutes idle. Changing a PIN, unlocking a profile, removing a screen or changing sign-in methods asks you to confirm with your passkey or a code if you haven't in the last 10 minutes. Every sign-in, failure, lockout and change to sign-in methods is in the audit log. The Django admin and kiosk screen enrollment use the same sign-in. A lost phone: `manage.py parent_login <name> --reset-factors`.
 
-Passkeys need HTTPS on the hub's real hostname (`HUB_HOSTNAME`), which arrives with Caddy in milestone 14b. Until then they work on `http://localhost:8000` on the Mac mini itself.
+Passkeys need HTTPS on the hub's real hostname (`HUB_HOSTNAME`, see docs/remote-access.md). In development they also work on `http://localhost:8000`.
 
 ## Tests and lint
 
@@ -60,7 +60,7 @@ chromium --kiosk --window-size=1920,1080 http://<mac-mini>:8000/
 
 Add the Mac mini's hostname or IP to `DJANGO_ALLOWED_HOSTS` in `.env`.
 
-Night mode dims the screen from `KIOSK_NIGHT_START` to `KIOSK_NIGHT_END` (default 21:00 to 06:00). The first touch at night only wakes the screen; it stays bright for `KIOSK_WAKE_SECONDS` (default 60) after the last touch. Weather comes from the HA entity in `HA_WEATHER_ENTITY` (default `weather.home`) and refreshes every 10 minutes. TLS (Caddy on 443) arrives in a later milestone; until then the app listens on port 8000.
+Night mode dims the screen from `KIOSK_NIGHT_START` to `KIOSK_NIGHT_END` (default 21:00 to 06:00). The first touch at night only wakes the screen; it stays bright for `KIOSK_WAKE_SECONDS` (default 60) after the last touch. Weather comes from the HA entity in `HA_WEATHER_ENTITY` (default `weather.home`) and refreshes every 10 minutes. For HTTPS on `https://hub.hladkygrant.com` (Caddy, Let's Encrypt via Cloudflare DNS), the installable phone app and access over UniFi Teleport, follow [docs/remote-access.md](docs/remote-access.md). Without it, the app listens on port 8000 over plain HTTP, which is fine for development.
 
 ### Live updates
 

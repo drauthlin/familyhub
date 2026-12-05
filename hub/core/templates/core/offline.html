@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Offline · {{ household_name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/remote.css' %}">{% endblock %}
+{% block body_class %}remote{% endblock %}
+{% block body %}
+<main class="account-view">
+  <section class="account-card">
+    <h2>Can't reach the hub</h2>
+    <p>The family hub only answers at home, or over the UniFi Teleport VPN.</p>
+    <p class="account-hint">Turn on Teleport in the WiFiman app, then try again.</p>
+    <button type="button" class="done-button wide" onclick="location.reload()">Try again</button>
+  </section>
+</main>
+{% endblock %}

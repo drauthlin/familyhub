@@ -1,0 +1,15 @@
+# Family Hub behind HTTPS (ADR 0004). Values come from .env.
+{
+	email {$ACME_EMAIL}
+	# DNS-01: prove control of the name through the DNS provider's API, so the
+	# hub never has to be reachable from the internet.
+	acme_dns {$CADDY_DNS_PROVIDER} {env.CADDY_DNS_TOKEN}
+}
+
+{$HUB_HOSTNAME} {
+	reverse_proxy web:8000 {
+		# Live updates are server-sent events: pass each one through at once.
+		flush_interval -1
+	}
+	header -Server
+}

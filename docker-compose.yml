@@ -10,6 +10,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hub}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    networks:
+      - hub
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -26,9 +28,18 @@ services:
       HA_MODE: ${HA_MODE:-mock}
       DJANGO_DEBUG: ${DJANGO_DEBUG:-1}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
-      DATABASE_URL: postgres://${POSTGRES_USER:-hub}:${POSTGRES_PASSWORD:-hub}@db:5432/${POSTGRES_DB:-hub}
+      # The app's own connection. In production this is the limited hub_app
+      # role, and migrations use the owner (MIGRATE_DATABASE_URL); see README.
+      DATABASE_URL: ${DATABASE_URL:-postgres://hub:hub@db:5432/hub}
+      MIGRATE_DATABASE_URL: ${MIGRATE_DATABASE_URL:-}
+      # Trust X-Forwarded-* only from Caddy (fixed address below).
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-172.30.0.10}
     ports:
-      - "8000:8000"
+      # Set WEB_BIND=127.0.0.1 with HTTPS on, so only Caddy and the Mac mini
+      # itself reach port 8000.
+      - "${WEB_BIND:-0.0.0.0}:8000:8000"
+    networks:
+      - hub
     depends_on:
       db:
         condition: service_healthy
@@ -38,5 +49,38 @@ services:
       timeout: 5s
       retries: 5
 
+  # HTTPS for HUB_HOSTNAME (ADR 0004). Turn on with COMPOSE_PROFILES=https in .env.
+  caddy:
+    profiles: ["https"]
+    build:
+      context: ./caddy
+      args:
+        CADDY_DNS_MODULE: ${CADDY_DNS_MODULE:-github.com/caddy-dns/cloudflare}
+    restart: unless-stopped
+    environment:
+      HUB_HOSTNAME: ${HUB_HOSTNAME:-}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+      CADDY_DNS_PROVIDER: ${CADDY_DNS_PROVIDER:-cloudflare}
+      CADDY_DNS_TOKEN: ${CADDY_DNS_TOKEN:-}
+    ports:
+      - "443:443"
+      - "80:80"  # only redirects to https
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    networks:
+      hub:
+        ipv4_address: 172.30.0.10
+
+networks:
+  hub:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:

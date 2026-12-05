@@ -2,6 +2,7 @@
 {% load static %}
 {% block head %}
   <meta name="theme-color" content="#0b1220">
+  {% include "_pwa_head.html" %}
   <link rel="stylesheet" href="{% static 'css/remote.css' %}">
   {% block account_head %}{% endblock %}
 {% endblock %}
