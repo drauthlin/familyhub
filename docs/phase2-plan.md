@@ -204,12 +204,12 @@ All tables have `created_at` / `updated_at`. Timestamps are UTC.
 
 `httpx` is requested at milestone 3; `websockets` at milestone 13. Anything else gets asked for at its milestone.
 
-## Open questions (none block milestone 1)
+## Open questions
 
-1. Delivery: GitHub repo (preferred, PR per milestone) or a folder on the Mac mini?
-2. Which calendars actually exist in HA today, beyond `calendar.family`? Do kids have their own?
-3. Is the `[Name]` tag convention OK for linking family events to a kid?
-4. Colors and avatars above: placeholders; the kids may want to pick.
+1. ~~Delivery~~ Answered: GitHub repo, one PR per milestone.
+2. ~~Which calendars exist in HA?~~ Answered (2026-12-04): **none yet. The family has never used Home Assistant.** `docs/ha-setup.md` is now a from-scratch guide: install HA OS in a VM on the Mac mini, create the `hub-service` user, connect Google Calendar, and set up the family, Scott and Kathleen calendars. Kids don't get their own calendars for now; family events are tagged `[Name]`. The app keeps running on mock data until HA is set up.
+3. ~~`[Name]` tag convention~~ Confirmed on PR #1.
+4. Colors and avatars: still placeholders; the kids may want to pick (editable in the Django admin today).
 
 ## Roadmap: ideas for later (not in the Phase 2 milestones)
 
