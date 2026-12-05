@@ -11,67 +11,7 @@
 
 {% block body %}
 <main class="list-view">
-  <header class="week-bar">
-    <a class="nav-button" href="{% url 'kiosk:family' %}">← Home</a>
-    <h1 class="week-title">🛒 Shopping list</h1>
-  </header>
-
-  {% partialdef list inline %}
-  <div class="shopping" id="shopping-list">
-    {% if offline %}
-      <p class="agenda-error" role="status">⚠️ The shopping list is offline right now. Try again in a minute.</p>
-    {% else %}
-    <section class="shopping-add" aria-label="Add to the list">
-      <form class="add-row" method="post" action="{% url 'lists:shopping_items' %}"
-            hx-post="{% url 'lists:shopping_items' %}" hx-target="#shopping-list" hx-swap="outerHTML">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="add">
-        <input type="text" name="item" maxlength="{{ max_length }}" value="{{ draft }}"
-               placeholder="Add an item…" aria-label="Item" autocomplete="off">
-        <button type="submit" class="done-button">Add</button>
-      </form>
-      {% if message %}<p class="field-error" role="status">{{ message }}</p>{% endif %}
-      {% if quick_items %}
-        <p class="field-label">Quick add</p>
-        <div class="chip-row">
-          {% for q in quick_items %}
-            <form method="post" action="{% url 'lists:shopping_items' %}"
-                  hx-post="{% url 'lists:shopping_items' %}" hx-target="#shopping-list" hx-swap="outerHTML">
-              {% csrf_token %}
-              <input type="hidden" name="action" value="add">
-              <input type="hidden" name="item" value="{{ q }}">
-              <button type="submit" class="chip">＋ {{ q }}</button>
-            </form>
-          {% endfor %}
-        </div>
-      {% endif %}
-    </section>
-
-    {% partialdef items inline %}
-    <section class="shopping-items" id="shopping-items" aria-label="On the list"
-             hx-get="{% url 'lists:shopping_items' %}" hx-trigger="every 120s, live"
-             hx-swap="outerHTML" data-live="shopping">
-      {% if offline %}<p class="agenda-error" role="status">⚠️ The shopping list is offline right now.</p>{% endif %}
-      {% if not open_items and not done_items %}
-        <p class="agenda-empty">The list is empty 🎉</p>
-      {% endif %}
-      <ul class="item-list">
-        {% for item in open_items %}{% include "lists/_item.html" with done=False %}{% endfor %}
-        {% for item in done_items %}{% include "lists/_item.html" with done=True %}{% endfor %}
-      </ul>
-      {% if done_items %}
-        <form class="clear-row" method="post" action="{% url 'lists:shopping_items' %}"
-              hx-post="{% url 'lists:shopping_items' %}" hx-target="#shopping-list" hx-swap="outerHTML">
-          {% csrf_token %}
-          <input type="hidden" name="action" value="clear">
-          <button type="submit" class="nav-button">Clear {{ done_items|length }} checked</button>
-        </form>
-      {% endif %}
-    </section>
-    {% endpartialdef %}
-    {% endif %}
-  </div>
-  {% endpartialdef %}
+  {% include "lists/_panel_shopping.html" %}
 </main>
 <div class="night-overlay" data-night-overlay aria-hidden="true"></div>
 {% endblock %}

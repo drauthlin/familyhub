@@ -75,7 +75,7 @@ def family_view(request):
 def people_row_partial(request):
     """HTMX fragment: the avatar row with points, refreshed when points change."""
     profiles = _with_balances(Profile.objects.filter(is_active=True))
-    return render(request, "kiosk/family.html#people", {"profiles": profiles})
+    return render(request, "kiosk/_panel_home.html#people", {"profiles": profiles})
 
 
 def _with_balances(profiles) -> list[Profile]:
@@ -91,7 +91,7 @@ def _with_balances(profiles) -> list[Profile]:
 def agenda_partial(request):
     """HTMX fragment: just the agenda panel, refreshed on a timer."""
     context = {**base_context(), **_agenda_context(clock.local_now())}
-    return render(request, "kiosk/family.html#agenda", context)
+    return render(request, "kiosk/_panel_home.html#agenda", context)
 
 
 @require_GET
@@ -99,7 +99,7 @@ def agenda_partial(request):
 def weather_partial(request):
     """HTMX fragment: just the weather tile, refreshed on a slower timer."""
     context = {**base_context(), **_weather_context()}
-    return render(request, "kiosk/family.html#weather", context)
+    return render(request, "kiosk/_panel_home.html#weather", context)
 
 
 # --- Week view -----------------------------------------------------------------
@@ -133,7 +133,9 @@ def week_view(request):
 @kiosk_device_required
 def week_partial(request):
     """HTMX fragment: the week grid, for arrows and the refresh timer."""
-    return render(request, "kiosk/week.html#grid", {**base_context(), **_week_context(request)})
+    return render(
+        request, "kiosk/_panel_week.html#grid", {**base_context(), **_week_context(request)}
+    )
 
 
 # --- PIN switching -------------------------------------------------------------
