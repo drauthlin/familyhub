@@ -25,6 +25,8 @@
       <p class="clock-date" data-clock-date>{{ now|date:"l, F j" }}</p>
     </div>
 
+    {% include "lists/_notes_preview.html" %}
+
     {% partialdef weather inline %}
     <div class="weather" id="weather" aria-label="Weather"
          hx-get="{% url 'kiosk:weather' %}"

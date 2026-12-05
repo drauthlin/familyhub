@@ -45,6 +45,7 @@
 
   <aside class="person-actions">
     <a class="done-button add-event-button" href="{% url 'kiosk:add_event' %}">＋ Add an event</a>
+    <a class="done-button add-event-button" href="{% url 'lists:notes' %}">📝 Notes</a>
     <span class="coming-soon">
     {% if profile.is_kid %}⭐ Chores and points are coming soon.{% else %}🛠️ Parent tools are coming soon.{% endif %}</span>
   </aside>
