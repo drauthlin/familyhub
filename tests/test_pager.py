@@ -52,6 +52,7 @@ def test_notes_panel_is_a_fragment(kiosk_client):
 
 def test_notes_panel_is_read_only_even_after_a_pin(kiosk_client):
     kiosk_client.post("/kiosk/pin/scott", {"pin": "1234"})
+    assert kiosk_client.get("/me").status_code == 200  # the PIN really opened a session
     html = kiosk_client.get("/kiosk/panel/notes").content.decode()
     assert "New note from" not in html
     assert "To write a note" in html
@@ -112,7 +113,7 @@ def test_shell_keeps_one_modal_one_night_overlay_and_the_pager_script(kiosk_clie
 
 def test_shell_carries_idle_and_night_settings(kiosk_client):
     html = kiosk_client.get("/").content.decode()
-    assert 'data-idle-seconds="300"' in html
+    assert 'data-pager-idle-seconds="300"' in html
     assert 'data-tz="America/New_York"' in html
     assert "data-night-start=" in html
 
@@ -135,3 +136,14 @@ def test_pager_assets_exist():
     root = Path(__file__).resolve().parent.parent / "static"
     assert "data-pager" in (root / "js" / "pager.js").read_text()
     assert ".pager-tabs" in (root / "css" / "kiosk.css").read_text()
+
+
+def test_shell_is_never_cached(kiosk_client):
+    # Back/forward must hit the server so a stale person session is ended.
+    assert "no-store" in kiosk_client.get("/")["Cache-Control"]
+
+
+def test_lazy_tab_names_match_the_panels():
+    from hub.kiosk.pager import PANELS, _tabs
+
+    assert [t["name"] for t in _tabs()[1:]] == list(PANELS)

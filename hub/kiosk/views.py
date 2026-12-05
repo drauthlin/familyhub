@@ -32,7 +32,7 @@ from hub.live.bus import publish_on_commit
 from hub.profiles.models import Profile
 from hub.profiles.pins import verify_pin
 
-MAX_AGENDA_ROWS = 8  # what fits at 1920x1080 without scrolling
+MAX_AGENDA_ROWS = 5  # tuned for the pager panel height (1080 minus the tab bar)
 MAX_PERSON_ROWS = 6
 
 
@@ -83,7 +83,7 @@ def weather_partial(request):
 
 # --- Week view -----------------------------------------------------------------
 
-MAX_DAY_ROWS = 7  # per day column at 1920x1080
+MAX_DAY_ROWS = 6  # per day column, tuned for the pager panel height (1080 minus the tab bar)
 
 
 def _week_context(request) -> dict:

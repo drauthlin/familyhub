@@ -169,8 +169,8 @@ def test_busy_day_overflow(client, frozen_now, monkeypatch):
 
     monkeypatch.setattr(homeassistant, "_mock_singleton", Busy())
     html = client.get("/week").content.decode()
-    assert "Thing 6" in html and "Thing 7" not in html
-    assert "+ 3 more" in html
+    assert "Thing 5" in html and "Thing 6" not in html
+    assert "+ 4 more" in html
 
 
 def test_week_needs_enrolled_screen(client, frozen_now, settings):

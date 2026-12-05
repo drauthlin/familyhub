@@ -8,7 +8,7 @@
   <script src="{% static 'js/pager.js' %}" defer></script>
 {% endblock %}
 {% block body_class %}kiosk{% if is_night %} is-night{% endif %}{% endblock %}
-{% block body_attrs %}data-tz="{{ time_zone }}" data-night-start="{{ night_start }}" data-night-end="{{ night_end }}" data-wake-seconds="{{ wake_seconds }}" data-idle-seconds="{{ pager_idle_seconds }}"{% endblock %}
+{% block body_attrs %}data-tz="{{ time_zone }}" data-night-start="{{ night_start }}" data-night-end="{{ night_end }}" data-wake-seconds="{{ wake_seconds }}" data-pager-idle-seconds="{{ pager_idle_seconds }}"{% endblock %}
 
 {% block body %}
 <nav class="pager-tabs" aria-label="Pages">

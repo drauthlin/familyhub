@@ -4,6 +4,7 @@ lazy panel fragments it loads."""
 from django.http import Http404
 from django.shortcuts import render
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
 from hub.core import clock
@@ -61,6 +62,7 @@ def _tabs() -> list[dict]:
 
 
 @require_GET
+@never_cache  # back/forward must reach the server so a stale person session ends
 @kiosk_device_required
 def pager_view(request):
     end_session(request)  # the shared screen is always the family view

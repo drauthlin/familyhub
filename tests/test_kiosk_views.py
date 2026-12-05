@@ -84,8 +84,8 @@ def test_overflow_shows_more_count(kiosk_client, monkeypatch):
 
     monkeypatch.setattr(homeassistant, "_mock_singleton", Busy())
     html = kiosk_client.get("/").content.decode()
-    assert "Thing 7" in html and "Thing 8" not in html
-    assert "+ 3 more" in html
+    assert "Thing 4" in html and "Thing 5" not in html
+    assert "+ 6 more" in html
 
 
 def test_only_get_allowed(kiosk_client):

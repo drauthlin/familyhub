@@ -1041,6 +1041,7 @@ body:has(> .pager) {
 
 /* The row of panels. The browser does the swiping; each panel is one screen wide. */
 .pager {
+  position: relative; /* so panel.offsetLeft in pager.js is pager-relative */
   flex: 1;
   min-height: 0;
   display: flex;
@@ -1060,8 +1061,11 @@ body:has(> .pager) {
   max-width: none;
   max-height: none;
   margin: 0;
+  overflow-x: hidden;
   overflow-y: auto;
-  overscroll-behavior-x: contain; /* a vertical scroll never becomes a panel swipe */
+  /* No overscroll-behavior-x here: a panel is a scroll container, and "contain"
+     could stop a sideways swipe that starts inside it from reaching .pager.
+     Browsers lock a gesture to one axis, so vertical scrolling never swipes. */
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
@@ -1076,6 +1080,7 @@ body:has(> .pager) {
   align-items: center;
   justify-content: center;
   gap: 24px;
+  grid-row: 1 / -1; /* span the whole .list-view grid so Loading/retry is centered */
   height: 100%;
   color: var(--muted);
   font-size: 32px;

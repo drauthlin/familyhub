@@ -17,7 +17,7 @@
     if (!panel) return;
     pager.scrollTo({
       left: panel.offsetLeft,
-      behavior: smooth && !reduceMotion.matches ? "smooth" : "instant",
+      behavior: smooth && !reduceMotion.matches ? "smooth" : "auto",
     });
   }
 
@@ -64,20 +64,26 @@
 
   // Left/right arrow keys (handy with a keyboard on a laptop; ignored while typing).
   document.addEventListener("keydown", (event) => {
-    if (event.target.closest && event.target.closest("input, textarea, select")) return;
+    if (event.target.closest && event.target.closest("input, textarea, select, [contenteditable]")) return;
+    const modal = document.getElementById("modal");
+    if (modal && modal.children.length) return; // PIN pad open
     const i = names.indexOf(current);
     if (event.key === "ArrowRight" && i < names.length - 1) scrollToPanel(names[i + 1], true);
     if (event.key === "ArrowLeft" && i > 0) scrollToPanel(names[i - 1], true);
   });
 
-  // Idle: slide back to Home (no reload) after data-idle-seconds without a touch.
-  const idleSeconds = Number(document.body.dataset.idleSeconds || 0);
+  // Idle: slide back to Home (no reload) after data-pager-idle-seconds without a touch.
+  const idleSeconds = Number(document.body.dataset.pagerIdleSeconds || 0);
   let idleTimer = null;
   function resetIdle() {
     clearTimeout(idleTimer);
     if (!idleSeconds) return;
     idleTimer = setTimeout(() => {
       if (current !== "home") scrollToPanel("home", false);
+      // Week goes back to the current week too, so it does not keep polling an old offset.
+      if (window.htmx && document.getElementById("week-grid")) {
+        htmx.ajax("GET", "/kiosk/week?w=0", { target: "#week-grid", swap: "outerHTML" });
+      }
       resetIdle();
     }, idleSeconds * 1000);
   }
