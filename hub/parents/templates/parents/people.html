@@ -7,7 +7,7 @@
       <span class="chore-icon" aria-hidden="true">{{ p.avatar }}</span>
       <span class="admin-main">
         <span class="admin-title">{{ p.display_name }}</span>
-        <span class="admin-meta">{{ p.get_role_display }}{% if not p.has_pin %} · no PIN yet{% endif %}{% if p.locked %} · <strong class="is-warn">locked out</strong>{% endif %}{% if p.theme_locked %} · theme locked{% endif %}</span>
+        <span class="admin-meta">{{ p.get_role_display }}{% if not p.has_pin %} · no PIN yet{% endif %}{% if p.locked %} · <strong class="is-warn">locked out</strong>{% endif %}{% if p.theme_locked %} · theme locked{% endif %}{% if p.show_birthday %} · birthday greeting on{% endif %}</span>
       </span>
       {% if p.can_set %}
         {% if p.locked %}
@@ -15,6 +15,7 @@
         {% endif %}
         <a class="nav-button" href="{% url 'parents:set_pin' p.slug %}">Set PIN</a>
       {% endif %}
+      <a class="nav-button" href="{% url 'parents:set_birthday' p.slug %}">🎂 Birthday</a>
       {% if p.is_kid %}
         <form method="post" action="{% url 'parents:theme_lock' p.slug %}">{% csrf_token %}
           <input type="hidden" name="locked" value="{% if p.theme_locked %}0{% else %}1{% endif %}">

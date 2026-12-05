@@ -1123,3 +1123,4 @@ body:has(> .pager) {
   text-align: center;
   color: var(--accent);
 }
+.events-title { margin-top: 40px; }

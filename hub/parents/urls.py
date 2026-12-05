@@ -14,9 +14,16 @@ urlpatterns = [
     path("people/<slug:slug>/pin", views.set_pin, name="set_pin"),
     path("people/<slug:slug>/unlock", views.unlock, name="unlock"),
     path("people/<slug:slug>/theme-lock", views.theme_lock, name="theme_lock"),
+    path("people/<slug:slug>/birthday", views.set_birthday, name="set_birthday"),
     path("points", views.points, name="points"),
     path("screens", views.screens, name="screens"),
     path("screens/<int:device_id>/revoke", views.revoke_screen, name="revoke_screen"),
     path("themes", views.themes, name="themes"),
+    path("themes/events/add", views.theme_event_add, name="theme_event_add"),
+    path(
+        "themes/events/<int:event_id>/delete",
+        views.theme_event_delete,
+        name="theme_event_delete",
+    ),
     path("activity", views.activity, name="activity"),
 ]
