@@ -60,7 +60,7 @@ chromium --kiosk --window-size=1920,1080 http://<mac-mini>:8000/
 
 The kiosk home is a set of swipeable pages: **Home, Week, Shopping and Notes**. Swipe sideways or tap the tabs along the top; the shared screen opens on Home and returns to it after 5 minutes untouched. Each page also keeps its own address (`/week`, `/lists/shopping`, `/lists/notes`) for phones and as the fallback if JavaScript is off. A person's own view (chores, points) is still behind their PIN.
 
-Themes: the kiosk switches look by season and holiday by itself. A parent can override or preview one under Parent tools, then Themes. Definitions live in `hub/themes/registry.py`; adding a theme means adding a palette there (the tests check readability and that motifs are secular).
+Themes: the kiosk switches look by season and holiday by itself. A parent can override or preview one under Parent tools, then Themes. Definitions live in `hub/themes/registry.py`; adding a theme means adding a palette there (the tests check readability and that motifs are secular). Everyone can pick their own theme from "🎨 My theme" on their view (kids choose from Default and the seasons, parents from all); it shows only while their view is open, and a parent can lock a kid onto the house theme from Parent tools, People.
 
 Add the Mac mini's hostname or IP to `DJANGO_ALLOWED_HOSTS` in `.env`.
 

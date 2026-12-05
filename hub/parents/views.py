@@ -11,7 +11,7 @@ from __future__ import annotations
 from django.conf import settings
 from django.contrib import messages
 from django.db import transaction
-from django.http import HttpResponseForbidden
+from django.http import HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -192,6 +192,33 @@ def unlock(request, slug: str):
         request=request,
     )
     messages.success(request, f"{target.display_name} can try their PIN again")
+    return redirect("parents:people")
+
+
+@require_POST
+@parent_required
+def theme_lock(request, slug: str):
+    """Freeze a kid on the household theme, or let them pick their own again."""
+    target = get_object_or_404(Profile, slug=slug, is_active=True)
+    if not target.is_kid:
+        return HttpResponseForbidden("Only kids' themes can be locked")
+    value = request.POST.get("locked")
+    if value not in ("0", "1"):
+        return HttpResponseBadRequest("locked must be 0 or 1")
+    locked = value == "1"
+    if target.theme_locked != locked:
+        target.theme_locked = locked
+        target.save(update_fields=["theme_locked", "updated_at"])
+        audit.record(
+            "profile.theme_lock" if locked else "profile.theme_unlock",
+            f"{'Locked' if locked else 'Unlocked'} {target.display_name}'s theme",
+            source=audit_source(request),
+            actor=request.parent,
+            target=target,
+            request=request,
+        )
+        state = "locked to the house theme" if locked else "unlocked"
+        messages.success(request, f"{target.display_name}'s theme is {state}")
     return redirect("parents:people")
 
 

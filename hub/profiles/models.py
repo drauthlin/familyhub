@@ -32,6 +32,15 @@ class Profile(models.Model):
     )
     sort_order = models.PositiveSmallIntegerField(default=0)
     is_active = models.BooleanField(default=True)
+    theme = models.CharField(
+        max_length=40,
+        blank=True,
+        default="",
+        help_text="A theme slug, or blank to follow the household theme.",
+    )
+    theme_locked = models.BooleanField(
+        default=False, help_text="A parent froze this person on the household theme."
+    )
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         null=True,
