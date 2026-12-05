@@ -116,9 +116,12 @@ def test_standalone_pages_follow_an_open_person_session(client):
 def test_theme_endpoint_follows_the_person_without_keeping_the_session_alive(client):
     pick(person("brian"), "autumn")
     enter_pin(client, "brian")
-    before = client.session[SESSION_LAST_SEEN]
+    older = FROZEN_NOW.timestamp() - 30  # recent enough to be open, old enough to show a touch
+    session = client.session
+    session[SESSION_LAST_SEEN] = older
+    session.save()
     assert client.get("/kiosk/theme").json() == {"theme": "autumn"}
-    assert client.session[SESSION_LAST_SEEN] == before
+    assert client.session[SESSION_LAST_SEEN] == older
 
 
 def test_an_idle_session_gets_the_household_theme(client):
@@ -135,3 +138,11 @@ def test_a_preview_beats_a_personal_theme(client):
     enter_pin(client, "kathleen")
     client.post("/parent/themes", {"action": "preview", "theme": "easter"})
     assert 'data-theme="easter"' in client.get("/me").content.decode()
+
+
+def test_a_failed_person_lookup_falls_back_to_the_household_theme(client, monkeypatch):
+    def boom(request, touch=True):
+        raise RuntimeError("session trouble")
+
+    monkeypatch.setattr(resolver, "current_profile", boom)
+    assert client.get("/kiosk/theme").json() == {"theme": "winter"}
