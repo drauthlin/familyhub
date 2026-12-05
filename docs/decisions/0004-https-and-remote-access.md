@@ -38,7 +38,7 @@ Caddy (one more container in compose) terminates TLS on 443 and proxies to the a
 
 ## Decision (proposed)
 
-1. **A1:** Caddy with Let's Encrypt via DNS-01 on a subdomain Scott owns, plus an AdGuard DNS rewrite. Fallback: A2 if he'd rather not use a domain.
+1. **A1 (chosen by Scott, 2026-12-05):** Caddy with Let's Encrypt via DNS-01 on a subdomain Scott owns, plus an AdGuard DNS rewrite. Fallback: A2 if he'd rather not use a domain.
 2. **B1 now (chosen by Scott, 2026-12-05):** UniFi Teleport for Scott's and Kathleen's devices, restricted by a firewall rule to the Mac mini on 443. **Move to B3 (Tailscale)** if the network plan replaces the UDM Pro with pfSense. B2 also works on pfSense if he prefers no third party.
 3. **No B4.**
 4. Setup steps (UniFi, AdGuard, DNS provider) go in `docs/remote-access.md`. This repo never configures the gateway or DNS itself, so nothing here talks to the UDM Pro.
