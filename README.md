@@ -61,6 +61,7 @@ Night mode dims the screen from `KIOSK_NIGHT_START` to `KIOSK_NIGHT_END` (defaul
 | `hub/core/` | Clock and health check |
 | `hub/kiosk/` | Family, week and person views, PIN pad, night mode, kiosk device enrollment |
 | `hub/lists/` | Shopping list (HA to-do entity) and family notes (local `Note` model), ADR 0003 |
+| `hub/chores/` | Chores, recurrence engine (`schedule.py`), kid "mark done"; sample chores seeded in mock mode |
 | `hub/profiles/` | Profile model, PIN hashing and lockout, `seed_profiles` command |
 | `hub/audit/` | Append-only audit log; write entries with `hub.audit.record()` |
 | `static/vendor/` | Vendored HTMX (no CDNs) |

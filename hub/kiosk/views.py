@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from hub import audit
+from hub.chores.views import chores_context
 from hub.core import clock
 from hub.integrations.homeassistant import HomeAssistantError, get_adapter
 from hub.kiosk.access import (
@@ -173,6 +174,7 @@ def person_view(request):
         "items": mine[:MAX_PERSON_ROWS],
         "hidden_count": max(0, len(mine) - MAX_PERSON_ROWS),
         "idle_seconds": idle_limit_seconds(profile),
+        **chores_context(profile, now.date()),
     }
     return render(request, "kiosk/person.html", context)
 
