@@ -16,7 +16,11 @@ from hub.themes import registry, resolver
 @kiosk_device_required
 def theme_state(request):
     """Which theme this screen should be showing now. `theme.js` polls it."""
-    return JsonResponse({"theme": resolver.for_request(request).theme.slug})
+    resolved = resolver.for_request(request)
+    data = {"theme": resolved.theme.slug}
+    if resolved.greeting:
+        data["greeting"] = resolved.greeting
+    return JsonResponse(data)
 
 
 @require_http_methods(["GET", "POST"])

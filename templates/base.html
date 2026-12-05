@@ -12,7 +12,7 @@
   {% block head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}" {% block body_attrs %}{% endblock %}{% if live_events_url %} data-live-url="{{ live_events_url }}"{% endif %}
-      data-theme="{{ theme_info.theme.slug }}" data-theme-url="{% url 'kiosk:theme' %}"{% if theme_info.preview_seconds %} data-theme-preview-seconds="{{ theme_info.preview_seconds }}"{% endif %}
+      data-theme="{{ theme_info.theme.slug }}" data-theme-url="{% url 'kiosk:theme' %}"{% if theme_info.greeting %} data-theme-greeting="{{ theme_info.greeting }}"{% endif %}{% if theme_info.preview_seconds %} data-theme-preview-seconds="{{ theme_info.preview_seconds }}"{% endif %}
       hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   {% block body %}{% endblock %}
 </body>
