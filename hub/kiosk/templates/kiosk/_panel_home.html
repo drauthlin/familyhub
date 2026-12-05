@@ -1,16 +1,3 @@
-{% extends "base.html" %}
-{% load static %}
-
-{% block head %}
-  <script src="{% static 'js/clock.js' %}" defer></script>
-  <script src="{% static 'js/night.js' %}" defer></script>
-  <script src="{% static 'js/pin.js' %}" defer></script>
-{% endblock %}
-{% block body_class %}kiosk{% if is_night %} is-night{% endif %}{% endblock %}
-{% block body_attrs %}data-tz="{{ time_zone }}" data-night-start="{{ night_start }}" data-night-end="{{ night_end }}" data-wake-seconds="{{ wake_seconds }}"{% endblock %}
-
-{% block body %}
-<main class="family-view">
   <header class="topbar">
     <h1 class="household">{{ household_name }}</h1>
     <nav class="topbar-nav">
@@ -88,7 +75,3 @@
     {% endfor %}
   </nav>
   {% endpartialdef %}
-</main>
-<div id="modal"></div>
-<div class="night-overlay" data-night-overlay aria-hidden="true"></div>
-{% endblock %}

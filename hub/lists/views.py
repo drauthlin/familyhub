@@ -65,7 +65,7 @@ def shopping_view(request):
 def shopping_items(request):
     """GET: the items panel (live refresh). POST: add / check / uncheck / remove / clear."""
     if request.method == "GET":
-        return render(request, "lists/shopping.html#items", _list_context())
+        return render(request, "lists/_panel_shopping.html#items", _list_context())
     action = request.POST.get("action", "")
     uid = request.POST.get("uid", "")
     entity = settings.SHOPPING_LIST_ENTITY
@@ -100,7 +100,7 @@ def shopping_items(request):
 
     if not request.headers.get("HX-Request"):
         return redirect("lists:shopping")
-    return render(request, "lists/shopping.html#list", _list_context(message, draft))
+    return render(request, "lists/_panel_shopping.html#list", _list_context(message, draft))
 
 
 # --- Family notes (local, ADR 0003) --------------------------------------------------
@@ -148,7 +148,7 @@ def notes_action(request):
     if request.method == "GET":
         # Live refresh of the cards; must not keep an idle session alive.
         profile = current_profile(request, touch=False)
-        return render(request, "lists/notes.html#cards", _notes_context(request, profile))
+        return render(request, "lists/_panel_notes.html#cards", _notes_context(request, profile))
     profile = current_profile(request)
     if profile is None:
         return redirect("lists:notes")
@@ -194,5 +194,7 @@ def notes_action(request):
     if not request.headers.get("HX-Request"):
         return redirect("lists:notes")
     return render(
-        request, "lists/notes.html#board", _notes_context(request, profile, form_error, draft)
+        request,
+        "lists/_panel_notes.html#board",
+        _notes_context(request, profile, form_error, draft),
     )

@@ -58,6 +58,8 @@ Point Chromium on the kiosk at the app in kiosk mode, for example:
 chromium --kiosk --window-size=1920,1080 http://<mac-mini>:8000/
 ```
 
+The kiosk home is a set of swipeable pages: **Home, Week, Shopping and Notes**. Swipe sideways or tap the tabs along the top; the shared screen opens on Home and returns to it after 5 minutes untouched. Each page also keeps its own address (`/week`, `/lists/shopping`, `/lists/notes`) for phones and as the fallback if JavaScript is off. A person's own view (chores, points) is still behind their PIN.
+
 Add the Mac mini's hostname or IP to `DJANGO_ALLOWED_HOSTS` in `.env`.
 
 Night mode dims the screen from `KIOSK_NIGHT_START` to `KIOSK_NIGHT_END` (default 21:00 to 06:00). The first touch at night only wakes the screen; it stays bright for `KIOSK_WAKE_SECONDS` (default 60) after the last touch. Weather comes from the HA entity in `HA_WEATHER_ENTITY` (default `weather.home`) and refreshes every 10 minutes. For HTTPS on `https://hub.hladkygrant.com` (Caddy, Let's Encrypt via Cloudflare DNS), the installable phone app and access over UniFi Teleport, follow [docs/remote-access.md](docs/remote-access.md). Without it, the app listens on port 8000 over plain HTTP, which is fine for development.

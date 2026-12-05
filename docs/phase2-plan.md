@@ -194,6 +194,7 @@ All tables have `created_at` / `updated_at`. Timestamps are UTC.
 | 12 | Parent admin view | Manage profiles, PINs, chores, settings; all changes audited | parent-only access |
 | 13 | SSE live updates | Async SSE endpoint fed by HA WebSocket events and the app's own writes; timers kept as a fallback | event fan-out with mock stream |
 | 14 | TLS + PWA + remote parent tools | Caddy (ADR 0004 for certs and remote access), manifest, service worker, real parent login for phones and laptops (MFA or passkeys considered), Parent tools in a phone/laptop layout. Remote access stays off the internet: ADR 0004 compares UniFi Teleport/WireGuard on the UDM Pro, Tailscale and Cloudflare Tunnel, and Scott picks before anything is added (Scott, 2026-12-05) | manifest served, login required off-kiosk, parent-only remote pages |
+| 15 | Swipeable kiosk pages | Home, Week, Shopping and Notes as full-screen pages with a tab bar; scroll-snap swiping, URL hash, idle return to Home (spec in `docs/superpowers/specs/2026-12-04-swipeable-pages-design.md`) | shell and lazy panels, read-only notes, device rule, standalone pages unchanged |
 
 ## Dependencies to approve now (for milestone 1)
 
@@ -238,7 +239,7 @@ Fits the current design: the kiosk styles are driven by CSS variables, so a them
 
 ### Customizable screens and swiping between pages
 
-- **Swipe between screens (near term).** The kiosk becomes a set of full-screen pages: Home (today), Week calendar, Lists, Chores. Swipe left and right, with dot indicators and large arrow buttons (no gesture-only navigation, because of the 56px touch-target rule). Built with CSS scroll-snap and a few lines of JS; no new dependency. Idle timeout returns to Home. Suggested as a small milestone once the week view (milestone 6) exists, so there is a second page to swipe to.
+- **Swipe between screens (built as M15).** The kiosk becomes a set of full-screen pages: Home (today), Week calendar, Lists, Chores. Swipe left and right, with dot indicators and large arrow buttons (no gesture-only navigation, because of the 56px touch-target rule). Built with CSS scroll-snap and a few lines of JS; no new dependency. Idle timeout returns to Home. Suggested as a small milestone once the week view (milestone 6) exists, so there is a second page to swipe to.
 - **Customizable layout (later phase).** Pages made of widgets (clock, weather, agenda, chores, shopping list, notes, photos, countdowns) placed on a grid. Parents choose which pages exist, their order, and which widgets each holds, in the admin view; the layout is stored in Postgres. New widgets are small Django template partials registered in one place, so the app stays expandable without a front-end framework.
 - **Per-person home screens (later phase).** After PIN switching, each person can get their own page set (for example, kids see big chore cards first).
 

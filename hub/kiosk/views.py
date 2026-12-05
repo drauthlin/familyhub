@@ -18,7 +18,6 @@ from hub.kiosk.access import (
     DEVICE_COOKIE,
     DEVICE_COOKIE_MAX_AGE,
     current_profile,
-    end_session,
     idle_limit_seconds,
     kiosk_device_required,
     start_session,
@@ -29,12 +28,11 @@ from hub.kiosk.events import EventForm
 from hub.kiosk.models import KioskDevice
 from hub.kiosk.weather import build_weather_tile
 from hub.kiosk.week import build_week, clamp_offset, week_start_for
-from hub.lists.models import Note
 from hub.live.bus import publish_on_commit
 from hub.profiles.models import Profile
 from hub.profiles.pins import verify_pin
 
-MAX_AGENDA_ROWS = 8  # what fits at 1920x1080 without scrolling
+MAX_AGENDA_ROWS = 5  # tuned for the pager panel height (1080 minus the tab bar)
 MAX_PERSON_ROWS = 6
 
 
@@ -51,31 +49,12 @@ def _weather_context() -> dict:
     return {"weather": build_weather_tile(get_adapter(), settings.HA_WEATHER_ENTITY)}
 
 
-# --- Family view ---------------------------------------------------------------
-
-
-@require_GET
-@kiosk_device_required
-def family_view(request):
-    end_session(request)  # the family view is always the shared screen
-    now = clock.local_now()
-    context = {
-        **base_context(),
-        **screen_context(now),
-        **_agenda_context(now),
-        **_weather_context(),
-        "profiles": _with_balances(Profile.objects.filter(is_active=True)),
-        "preview_notes": Note.objects.preview(now.date()),
-    }
-    return render(request, "kiosk/family.html", context)
-
-
 @require_GET
 @kiosk_device_required
 def people_row_partial(request):
     """HTMX fragment: the avatar row with points, refreshed when points change."""
     profiles = _with_balances(Profile.objects.filter(is_active=True))
-    return render(request, "kiosk/family.html#people", {"profiles": profiles})
+    return render(request, "kiosk/_panel_home.html#people", {"profiles": profiles})
 
 
 def _with_balances(profiles) -> list[Profile]:
@@ -91,7 +70,7 @@ def _with_balances(profiles) -> list[Profile]:
 def agenda_partial(request):
     """HTMX fragment: just the agenda panel, refreshed on a timer."""
     context = {**base_context(), **_agenda_context(clock.local_now())}
-    return render(request, "kiosk/family.html#agenda", context)
+    return render(request, "kiosk/_panel_home.html#agenda", context)
 
 
 @require_GET
@@ -99,12 +78,12 @@ def agenda_partial(request):
 def weather_partial(request):
     """HTMX fragment: just the weather tile, refreshed on a slower timer."""
     context = {**base_context(), **_weather_context()}
-    return render(request, "kiosk/family.html#weather", context)
+    return render(request, "kiosk/_panel_home.html#weather", context)
 
 
 # --- Week view -----------------------------------------------------------------
 
-MAX_DAY_ROWS = 7  # per day column at 1920x1080
+MAX_DAY_ROWS = 6  # per day column, tuned for the pager panel height (1080 minus the tab bar)
 
 
 def _week_context(request) -> dict:
@@ -133,7 +112,9 @@ def week_view(request):
 @kiosk_device_required
 def week_partial(request):
     """HTMX fragment: the week grid, for arrows and the refresh timer."""
-    return render(request, "kiosk/week.html#grid", {**base_context(), **_week_context(request)})
+    return render(
+        request, "kiosk/_panel_week.html#grid", {**base_context(), **_week_context(request)}
+    )
 
 
 # --- PIN switching -------------------------------------------------------------

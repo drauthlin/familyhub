@@ -1,0 +1,45 @@
+{% partialdef grid inline %}
+  <div class="week-wrap" id="week-grid"
+       hx-get="{% url 'kiosk:week_grid' %}?w={{ offset }}"
+       hx-trigger="every 300s, live"
+       hx-swap="outerHTML" data-live="calendar">
+    <header class="week-bar">
+      <a class="nav-button home-link" href="{% url 'kiosk:family' %}">← Home</a>
+      <button type="button" class="nav-button arrow" aria-label="Previous week"
+              hx-get="{% url 'kiosk:week_grid' %}?w={{ offset|add:'-1' }}" hx-target="#week-grid" hx-swap="outerHTML">‹</button>
+      <h1 class="week-title">{% if offset == 0 %}This week{% elif offset == 1 %}Next week{% elif offset == -1 %}Last week{% else %}{{ week.label }}{% endif %}
+        {% if offset == 0 or offset == 1 or offset == -1 %}<span class="week-range">{{ week.label }}</span>{% endif %}</h1>
+      <button type="button" class="nav-button arrow" aria-label="Next week"
+              hx-get="{% url 'kiosk:week_grid' %}?w={{ offset|add:'1' }}" hx-target="#week-grid" hx-swap="outerHTML">›</button>
+      {% if offset != 0 %}
+        <button type="button" class="nav-button"
+                hx-get="{% url 'kiosk:week_grid' %}?w=0" hx-target="#week-grid" hx-swap="outerHTML">This week</button>
+      {% else %}<span class="nav-spacer"></span>{% endif %}
+    </header>
+
+    {% if week.error %}<p class="agenda-error" role="status">⚠️ {{ week.error }}</p>{% endif %}
+
+    <div class="week-grid">
+      {% for d in days %}
+        <section class="week-day{% if d.day.is_today %} is-today{% endif %}{% if d.day.is_past %} is-past-day{% endif %}"
+                 aria-label="{{ d.day.date|date:'l, F j' }}">
+          <h2 class="week-day-head">
+            <span class="week-dow">{{ d.day.date|date:"D" }}</span>
+            <span class="week-date">{{ d.day.date|date:"j" }}</span>
+          </h2>
+          <ol class="week-items">
+            {% for item in d.items %}
+              <li class="week-item{% if item.all_day %} is-all-day{% endif %}{% if item.is_past %} is-past{% endif %}{% if item.is_now %} is-now{% endif %}"
+                  style="--who: {{ item.color }}">
+                {% if not item.all_day %}<span class="week-time">{{ item.short_time }}</span>{% endif %}
+                <span class="week-summary">{{ item.summary }}</span>
+                <span class="week-who">{{ item.who }}</span>
+              </li>
+            {% endfor %}
+          </ol>
+          {% if d.hidden_count %}<p class="week-more">+ {{ d.hidden_count }} more</p>{% endif %}
+        </section>
+      {% endfor %}
+    </div>
+  </div>
+  {% endpartialdef %}

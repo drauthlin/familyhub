@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block head %}
+  <script src="{% static 'js/clock.js' %}" defer></script>
+  <script src="{% static 'js/night.js' %}" defer></script>
+  <script src="{% static 'js/pin.js' %}" defer></script>
+  <script src="{% static 'js/pager.js' %}" defer></script>
+{% endblock %}
+{% block body_class %}kiosk{% if is_night %} is-night{% endif %}{% endblock %}
+{% block body_attrs %}data-tz="{{ time_zone }}" data-night-start="{{ night_start }}" data-night-end="{{ night_end }}" data-wake-seconds="{{ wake_seconds }}" data-pager-idle-seconds="{{ pager_idle_seconds }}"{% endblock %}
+
+{% block body %}
+<nav class="pager-tabs" aria-label="Pages">
+  {% for tab in tabs %}
+    <a class="pager-tab{% if forloop.first %} is-active{% endif %}" href="{{ tab.url }}" data-pager-tab="{{ tab.name }}"{% if forloop.first %} aria-current="page"{% endif %}>
+      <span class="pager-tab-icon" aria-hidden="true">{{ tab.icon }}</span>{{ tab.label }}
+    </a>
+  {% endfor %}
+</nav>
+
+<div class="pager" data-pager>
+  {% for tab in tabs %}
+    {% if forloop.first %}
+      <section class="panel {{ tab.css }}" id="panel-{{ tab.name }}" data-panel="{{ tab.name }}" aria-label="{{ tab.label }}">
+        {% include "kiosk/_panel_home.html" %}
+      </section>
+    {% else %}
+      <section class="panel {{ tab.css }}" id="panel-{{ tab.name }}" data-panel="{{ tab.name }}" aria-label="{{ tab.label }}">
+        <div class="panel-slot" data-slot
+             hx-get="{% url 'kiosk:panel' tab.name %}" hx-trigger="load, retry" hx-swap="outerHTML">
+          <p class="panel-loading">Loading…</p>
+        </div>
+      </section>
+    {% endif %}
+  {% endfor %}
+</div>
+
+<div id="modal"></div>
+<div class="night-overlay" data-night-overlay aria-hidden="true"></div>
+{% endblock %}
