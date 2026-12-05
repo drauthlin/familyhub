@@ -9,5 +9,6 @@ urlpatterns = [
     path("lists/", include("hub.lists.urls")),
     path("chores/", include("hub.chores.urls")),
     path("parent/", include("hub.parents.urls")),
+    path("live/", include("hub.live.urls")),
     path("", include("hub.kiosk.urls")),
 ]

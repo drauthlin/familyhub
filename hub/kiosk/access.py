@@ -50,8 +50,12 @@ def end_session(request) -> None:
     request.session.pop(SESSION_LAST_SEEN, None)
 
 
-def current_profile(request) -> Profile | None:
-    """The person whose view is open, or None if there is none or it went idle."""
+def current_profile(request, touch: bool = True) -> Profile | None:
+    """The person whose view is open, or None if there is none or it went idle.
+
+    `touch=False` is for background refreshes (live updates, timers): they must
+    not keep an idle kid session alive.
+    """
     profile_id = request.session.get(SESSION_PROFILE)
     last_seen = request.session.get(SESSION_LAST_SEEN)
     if not profile_id or last_seen is None:
@@ -61,5 +65,6 @@ def current_profile(request) -> Profile | None:
     if profile is None or now - last_seen > idle_limit_seconds(profile):
         end_session(request)
         return None
-    request.session[SESSION_LAST_SEEN] = now
+    if touch:
+        request.session[SESSION_LAST_SEEN] = now
     return profile

@@ -8,6 +8,7 @@ dependencies = [
     "httpx>=0.28",
     "psycopg[binary]>=3.2",
     "uvicorn>=0.30",
+    "websockets>=15",
     "whitenoise>=6.7",
 ]
 

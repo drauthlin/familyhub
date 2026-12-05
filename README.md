@@ -50,6 +50,10 @@ Add the Mac mini's hostname or IP to `DJANGO_ALLOWED_HOSTS` in `.env`.
 
 Night mode dims the screen from `KIOSK_NIGHT_START` to `KIOSK_NIGHT_END` (default 21:00 to 06:00). The first touch at night only wakes the screen; it stays bright for `KIOSK_WAKE_SECONDS` (default 60) after the last touch. Weather comes from the HA entity in `HA_WEATHER_ENTITY` (default `weather.home`) and refreshes every 10 minutes. TLS (Caddy on 443) arrives in a later milestone; until then the app listens on port 8000.
 
+### Live updates
+
+Open screens keep one server-sent events connection to `/live/events`. When something changes, the server sends only a topic name (`shopping`, `notes`, `points`, `calendar`, `weather`) and each panel re-fetches itself through its normal view, so no data travels over the stream and access checks stay where they were. Changes come from two places: this app's own writes (notes, points, shopping list, new events) and Home Assistant's WebSocket event stream (`state_changed` for the shopping list, weather and calendar entities), which one background task listens to and reconnects with backoff. Calendar entities only change state when an event starts or ends, so an event added in Google still shows up through the agenda's 60-second timer. All timers stay on as a fallback. `/healthz` reports the number of connected screens and the HA stream state. Turn it off with `LIVE_UPDATES=0`.
+
 ## Layout
 
 | Path | What |

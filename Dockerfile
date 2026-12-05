@@ -26,4 +26,4 @@ USER hub
 
 EXPOSE 8000
 ENTRYPOINT ["/bin/sh", "/app/scripts/entrypoint.sh"]
-CMD ["uvicorn", "config.asgi:application", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+CMD ["uvicorn", "config.asgi:application", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--timeout-graceful-shutdown", "5"]

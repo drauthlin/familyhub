@@ -1,6 +1,7 @@
 """Context shared by every full kiosk page (household, clock, night mode)."""
 
 from django.conf import settings
+from django.urls import reverse
 
 from hub.kiosk.agenda import format_time
 from hub.kiosk.night import is_night, parse_hhmm
@@ -25,6 +26,7 @@ def screen_context(now) -> dict:
         "night_start": settings.KIOSK_NIGHT_START,
         "night_end": settings.KIOSK_NIGHT_END,
         "wake_seconds": settings.KIOSK_WAKE_SECONDS,
+        "live_events_url": reverse("live:events") if settings.LIVE_UPDATES else "",
         "is_night": is_night(
             now.time(),
             parse_hhmm(settings.KIOSK_NIGHT_START),

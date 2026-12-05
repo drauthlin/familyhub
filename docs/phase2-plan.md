@@ -192,8 +192,8 @@ All tables have `created_at` / `updated_at`. Timestamps are UTC.
 | 10 | Chores: model + kid view | Chore, recurrence engine, kid "my chores today" with big tap targets, mark done | recurrence across weeks, rotation |
 | 11 | Approvals + points | Parent approval queue (parent PIN), PointsTransaction, balances on family view; audited | no double award, rejection path |
 | 12 | Parent admin view | Manage profiles, PINs, chores, settings; all changes audited | parent-only access |
-| 13 | SSE live updates | Async SSE endpoint fed by HA WebSocket events; replaces polling | event fan-out with mock stream |
-| 14 | TLS + PWA | Caddy (ADR 0004 for certs), manifest, service worker, phone login | manifest served, login required off-kiosk |
+| 13 | SSE live updates | Async SSE endpoint fed by HA WebSocket events and the app's own writes; timers kept as a fallback | event fan-out with mock stream |
+| 14 | TLS + PWA + remote parent tools | Caddy (ADR 0004 for certs and remote access), manifest, service worker, real parent login for phones and laptops (MFA or passkeys considered), Parent tools in a phone/laptop layout. Remote access stays off the internet: ADR 0004 compares UniFi Teleport/WireGuard on the UDM Pro, Tailscale and Cloudflare Tunnel, and Scott picks before anything is added (Scott, 2026-12-05) | manifest served, login required off-kiosk, parent-only remote pages |
 
 ## Dependencies to approve now (for milestone 1)
 
@@ -204,12 +204,12 @@ All tables have `created_at` / `updated_at`. Timestamps are UTC.
 
 `httpx` is requested at milestone 3; `websockets` at milestone 13. Anything else gets asked for at its milestone.
 
-## Open questions (none block milestone 1)
+## Open questions
 
-1. Delivery: GitHub repo (preferred, PR per milestone) or a folder on the Mac mini?
-2. Which calendars actually exist in HA today, beyond `calendar.family`? Do kids have their own?
-3. Is the `[Name]` tag convention OK for linking family events to a kid?
-4. Colors and avatars above: placeholders; the kids may want to pick.
+1. ~~Delivery~~ Answered: GitHub repo, one PR per milestone.
+2. ~~Which calendars exist in HA?~~ Answered (2026-12-04): **none yet. The family has never used Home Assistant.** `docs/ha-setup.md` is now a from-scratch guide: install HA OS in a VM on the Mac mini, create the `hub-service` user, connect Google Calendar, and set up the family, Scott and Kathleen calendars. Kids don't get their own calendars for now; family events are tagged `[Name]`. The app keeps running on mock data until HA is set up.
+3. ~~`[Name]` tag convention~~ Confirmed on PR #1.
+4. Colors and avatars: still placeholders; the kids may want to pick (editable in the Django admin today).
 
 ## Roadmap: ideas for later (not in the Phase 2 milestones)
 

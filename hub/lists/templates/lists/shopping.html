@@ -47,7 +47,11 @@
       {% endif %}
     </section>
 
-    <section class="shopping-items" aria-label="On the list">
+    {% partialdef items inline %}
+    <section class="shopping-items" id="shopping-items" aria-label="On the list"
+             hx-get="{% url 'lists:shopping_items' %}" hx-trigger="every 120s, live"
+             hx-swap="outerHTML" data-live="shopping">
+      {% if offline %}<p class="agenda-error" role="status">⚠️ The shopping list is offline right now.</p>{% endif %}
       {% if not open_items and not done_items %}
         <p class="agenda-empty">The list is empty 🎉</p>
       {% endif %}
@@ -64,6 +68,7 @@
         </form>
       {% endif %}
     </section>
+    {% endpartialdef %}
     {% endif %}
   </div>
   {% endpartialdef %}

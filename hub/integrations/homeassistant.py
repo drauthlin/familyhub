@@ -10,7 +10,7 @@ Home Assistant. `HA_MODE=live` uses the REST API at HA_URL with HA_TOKEN.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal, Protocol, runtime_checkable
@@ -74,6 +74,19 @@ class TodoItem:
 
 
 @dataclass(frozen=True)
+class StateChange:
+    """One `state_changed` event from HA's event stream (entity id and new state)."""
+
+    entity_id: str
+    state: str | None = None
+
+
+# First item of every watch_state_changes() stream, once HA has accepted the
+# subscription, so callers can tell "connected, quiet" from "still connecting".
+STREAM_CONNECTED = StateChange(entity_id="", state="connected")
+
+
+@dataclass(frozen=True)
 class AdapterHealth:
     ok: bool
     mode: Literal["mock", "live"]
@@ -110,6 +123,10 @@ class HomeAssistantAdapter(Protocol):
     def remove_todo_item(self, list_id: str, uid: str) -> None: ...
 
     def remove_completed_todo_items(self, list_id: str) -> None: ...
+
+    # Live updates: yields STREAM_CONNECTED, then state changes until the stream drops, then raises
+    # HomeAssistantError. The caller (hub.live.ha_stream) reconnects with backoff.
+    def watch_state_changes(self) -> AsyncIterator[StateChange]: ...
 
     # Phase 3 hook (screen time goes ONLY through HA services). Unused in Phase 2.
     def call_service(self, domain: str, service: str, data: dict) -> dict | None: ...

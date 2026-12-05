@@ -30,8 +30,8 @@
     {% partialdef weather inline %}
     <div class="weather" id="weather" aria-label="Weather"
          hx-get="{% url 'kiosk:weather' %}"
-         hx-trigger="every {{ weather_refresh_seconds }}s"
-         hx-swap="outerHTML">
+         hx-trigger="every {{ weather_refresh_seconds }}s, live"
+         hx-swap="outerHTML" data-live="weather">
       {% if weather %}
         <span class="weather-icon" aria-hidden="true">{{ weather.icon }}</span>
         <div class="weather-body">
@@ -48,8 +48,8 @@
   {% partialdef agenda inline %}
   <section class="agenda-panel" id="agenda" aria-label="Today's agenda"
            hx-get="{% url 'kiosk:agenda' %}"
-           hx-trigger="every {{ refresh_seconds }}s"
-           hx-swap="outerHTML">
+           hx-trigger="every {{ refresh_seconds }}s, live"
+           hx-swap="outerHTML" data-live="calendar">
     <h2 class="panel-title">Today</h2>
 
     {% if agenda.error %}
@@ -76,7 +76,9 @@
   </section>
   {% endpartialdef %}
 
-  <nav class="people-row" aria-label="Who's here?">
+  {% partialdef people inline %}
+  <nav class="people-row" id="people-row" aria-label="Who's here?"
+       hx-get="{% url 'kiosk:people_row' %}" hx-trigger="live" hx-swap="outerHTML" data-live="points">
     {% for p in profiles %}
       <button type="button" class="person-button" style="--who: {{ p.color }}"
               hx-get="{% url 'kiosk:pin' p.slug %}" hx-target="#modal" hx-swap="innerHTML">
@@ -85,6 +87,7 @@
       </button>
     {% endfor %}
   </nav>
+  {% endpartialdef %}
 </main>
 <div id="modal"></div>
 <div class="night-overlay" data-night-overlay aria-hidden="true"></div>

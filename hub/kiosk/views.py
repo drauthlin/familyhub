@@ -30,6 +30,7 @@ from hub.kiosk.models import KioskDevice
 from hub.kiosk.weather import build_weather_tile
 from hub.kiosk.week import build_week, clamp_offset, week_start_for
 from hub.lists.models import Note
+from hub.live.bus import publish_on_commit
 from hub.profiles.models import Profile
 from hub.profiles.pins import verify_pin
 
@@ -67,6 +68,14 @@ def family_view(request):
         "preview_notes": Note.objects.preview(now.date()),
     }
     return render(request, "kiosk/family.html", context)
+
+
+@require_GET
+@kiosk_device_required
+def people_row_partial(request):
+    """HTMX fragment: the avatar row with points, refreshed when points change."""
+    profiles = _with_balances(Profile.objects.filter(is_active=True))
+    return render(request, "kiosk/family.html#people", {"profiles": profiles})
 
 
 def _with_balances(profiles) -> list[Profile]:
@@ -216,6 +225,7 @@ def add_event_view(request):
         except HomeAssistantError:
             error = "Couldn't save it to the calendar. Please try again."
         else:
+            publish_on_commit("calendar")
             audit.record(
                 "event.create",
                 f'Added "{event.summary}" to {calendar_id}',

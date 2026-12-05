@@ -1,5 +1,5 @@
 <a class="notes-preview" id="notes-preview" href="{% url 'lists:notes' %}"
-   hx-get="{% url 'lists:notes_preview' %}" hx-trigger="every 60s" hx-swap="outerHTML"
+   hx-get="{% url 'lists:notes_preview' %}" hx-trigger="every 60s, live" hx-swap="outerHTML" data-live="notes"
    aria-label="Family notes">
   {% for note in preview_notes %}
     <span class="preview-note" style="--who: {{ note.author.color }}" title="{{ note.text }}">
