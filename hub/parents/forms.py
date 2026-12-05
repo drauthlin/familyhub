@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
+
 from django import forms
 
 from hub.chores.models import WEEKDAY_NAMES, Chore, weekdays_mask
 from hub.profiles.models import Profile
+from hub.themes import registry
 
 ICONS = [
     "🐈",
@@ -93,3 +96,24 @@ class PointsForm(forms.Form):
     )
     delta = forms.TypedChoiceField(choices=ADJUST_CHOICES, coerce=int)
     note = forms.CharField(max_length=120, strip=True)
+
+
+THEME_DURATIONS = [
+    ("0", "Until I clear it"),
+    ("1", "Just today"),
+    ("3", "3 days"),
+    ("7", "A week"),
+    ("14", "2 weeks"),
+    ("30", "A month"),
+]
+
+
+class ThemeForm(forms.Form):
+    """Choosing a household theme. `duration` is days (0 = until cleared)."""
+
+    theme = forms.ChoiceField(choices=[(slug, t.name) for slug, t in registry.THEMES.items()])
+    duration = forms.ChoiceField(choices=THEME_DURATIONS, required=False, initial="0")
+
+    def last_day(self, today: date) -> date | None:
+        days = int(self.cleaned_data.get("duration") or 0)
+        return today + timedelta(days=days - 1) if days else None

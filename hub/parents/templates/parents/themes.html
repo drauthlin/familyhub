@@ -1,0 +1,32 @@
+{% extends "parents/base.html" %}
+{% block panel %}
+<p class="panel-note">Showing now: <strong>{{ resolved.theme.name }}{% if resolved.theme.motif %} {{ resolved.theme.motif }}{% endif %}</strong> · {{ resolved.reason }}. Themes switch by themselves for seasons and holidays. Pick one here to use it instead. Screens pick up a change within 10 minutes.</p>
+<form method="post" class="admin-form theme-form">
+  {% csrf_token %}
+  <ul class="admin-list">
+    {% for t in themes %}
+      <li class="admin-row">
+        <label class="theme-choice">
+          <input type="radio" name="theme" value="{{ t.slug }}"{% if t.slug == resolved.theme.slug %} checked{% endif %}>
+          <span class="theme-swatch" aria-hidden="true">{% for color in t.swatch %}<i style="background: {{ color }}"></i>{% endfor %}</span>
+          <span class="admin-main">
+            <span class="admin-title">{{ t.name }}{% if t.motif %} <span aria-hidden="true">{{ t.motif }}</span>{% endif %}</span>
+            <span class="admin-meta">{{ t.get_kind_label }}</span>
+          </span>
+        </label>
+      </li>
+    {% endfor %}
+  </ul>
+  <p class="field-label">How long?</p>
+  <div class="chip-row">
+    {% for value, label in durations %}
+      <label class="chip radio-chip"><input type="radio" name="duration" value="{{ value }}"{% if forloop.first %} checked{% endif %}><span>{{ label }}</span></label>
+    {% endfor %}
+  </div>
+  <div class="form-actions">
+    {% if override %}<button type="submit" name="action" value="clear" class="nav-button">Back to automatic</button>{% endif %}
+    <button type="submit" name="action" value="preview" class="nav-button">👀 Preview for 30 seconds</button>
+    <button type="submit" name="action" value="use" class="done-button">Use this theme</button>
+  </div>
+</form>
+{% endblock %}

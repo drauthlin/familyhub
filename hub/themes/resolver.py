@@ -1,0 +1,91 @@
+"""Pick the theme to show (M16): manual override, then holiday, then season."""
+
+from __future__ import annotations
+
+import logging
+import math
+from dataclasses import dataclass
+from datetime import date
+
+from hub.core import clock
+from hub.themes import calendar, registry
+from hub.themes.models import ThemeOverride
+from hub.themes.registry import Theme
+
+log = logging.getLogger(__name__)
+
+PREVIEW_KEY = "theme_preview"
+PREVIEW_SECONDS = 30
+
+
+@dataclass(frozen=True)
+class Resolved:
+    theme: Theme
+    reason: str
+    source: str  # "override" | "holiday" | "season" | "preview" | "default"
+    preview_seconds: int = 0
+
+
+def _until(day: date) -> str:
+    return f"{day:%b} {day.day}"
+
+
+def _resolve(today: date) -> Resolved:
+    override = ThemeOverride.current()
+    if override is not None and override.is_active_on(today):
+        theme = registry.get(override.slug)
+        if theme is not None:
+            when = f"until {_until(override.ends_on)}" if override.ends_on else "(until cleared)"
+            return Resolved(theme, f"Manual override {when}", "override")
+    window = calendar.holiday_for(today)
+    if window is not None:
+        theme = registry.get(window.slug)
+        if theme is not None:
+            return Resolved(theme, f"Holiday: {window.label}", "holiday")
+    theme = registry.get(calendar.season_for(today)) or registry.DEFAULT
+    return Resolved(theme, f"Season: {theme.name}", "season")
+
+
+def active_theme(today: date) -> Resolved:
+    """The household theme for `today`. Never raises: any error means the Default look."""
+    try:
+        return _resolve(today)
+    except Exception:
+        log.warning("Theme resolution failed; using the Default theme", exc_info=True)
+        return Resolved(registry.DEFAULT, "Default look (theme error)", "default")
+
+
+# --- Preview: a parent tries a theme for a few seconds ---------------------------------
+
+
+def set_preview(request, slug: str) -> None:
+    if registry.get(slug) is None:
+        raise ValueError(f"Unknown theme: {slug}")
+    request.session[PREVIEW_KEY] = {
+        "slug": slug,
+        "until": clock.now().timestamp() + PREVIEW_SECONDS,
+    }
+
+
+def _preview(request) -> Resolved | None:
+    data = request.session.get(PREVIEW_KEY)
+    if not data:
+        return None
+    remaining = data.get("until", 0) - clock.now().timestamp()
+    theme = registry.get(data.get("slug", ""))
+    if remaining <= 0 or theme is None:
+        request.session.pop(PREVIEW_KEY, None)
+        return None
+    return Resolved(theme, "Preview (goes back shortly)", "preview", math.ceil(remaining))
+
+
+def for_request(request) -> Resolved:
+    """What this browser should show now: a live preview first, else the household theme."""
+    try:
+        if getattr(request, "session", None) is not None:
+            preview = _preview(request)
+            if preview is not None:
+                return preview
+    except Exception:
+        log.warning("Theme preview failed; ignoring it", exc_info=True)
+    return active_theme(clock.local_now().date())

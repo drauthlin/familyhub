@@ -1,5 +1,5 @@
   <header class="topbar">
-    <h1 class="household">{{ household_name }}</h1>
+    <h1 class="household">{{ household_name }}{% if theme_info.theme.motif %}<span class="theme-motif" aria-hidden="true">{{ theme_info.theme.motif }}</span>{% endif %}</h1>
     <nav class="topbar-nav">
       <a class="nav-button" href="{% url 'lists:shopping' %}">🛒 Shopping</a>
       <a class="nav-button" href="{% url 'kiosk:week' %}">📅 Week</a>

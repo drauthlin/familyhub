@@ -195,6 +195,7 @@ All tables have `created_at` / `updated_at`. Timestamps are UTC.
 | 13 | SSE live updates | Async SSE endpoint fed by HA WebSocket events and the app's own writes; timers kept as a fallback | event fan-out with mock stream |
 | 14 | TLS + PWA + remote parent tools | Caddy (ADR 0004 for certs and remote access), manifest, service worker, real parent login for phones and laptops (MFA or passkeys considered), Parent tools in a phone/laptop layout. Remote access stays off the internet: ADR 0004 compares UniFi Teleport/WireGuard on the UDM Pro, Tailscale and Cloudflare Tunnel, and Scott picks before anything is added (Scott, 2026-12-05) | manifest served, login required off-kiosk, parent-only remote pages |
 | 15 | Swipeable kiosk pages | Home, Week, Shopping and Notes as full-screen pages with a tab bar; scroll-snap swiping, URL hash, idle return to Home (spec in `docs/superpowers/specs/2026-12-04-swipeable-pages-design.md`) | shell and lazy panels, read-only notes, device rule, standalone pages unchanged |
+| 16A | Household themes | Seasonal and holiday looks for the kiosk (palette plus emoji motif, night mode still dims over them), computed holiday dates, a parent Themes page with override, 30-second preview and audit log (spec in `docs/superpowers/specs/2026-12-05-themes-design.md`) | registry readability and secular motifs, calendar rules, resolver, kiosk rendering, parent page |
 
 ## Dependencies to approve now (for milestone 1)
 
@@ -236,6 +237,7 @@ Fits the current design: the kiosk styles are driven by CSS variables, so a them
 - No new dependencies; theme definitions live in the database or a JSON file.
 - **Per-person themes:** each profile can pick its own theme, stored on the profile and applied whenever that person's view is open after their PIN. The shared family view keeps the household or seasonal theme. Kids could pick from a short, kid-friendly list; parents can lock a kid's choice from admin.
 - Suggested slot: Phase 2.5, after the parent admin view (milestone 12), since overrides need admin.
+- **Status:** stage A (household themes) is built as M16A. Stages B and C (per-person themes, birthdays and events, locks) follow. Spec: `docs/superpowers/specs/2026-12-05-themes-design.md`.
 
 ### Customizable screens and swiping between pages
 
