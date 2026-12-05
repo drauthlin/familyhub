@@ -33,7 +33,7 @@ filterwarnings = ["ignore:No directory at:UserWarning"]
 [tool.ruff]
 line-length = 100
 target-version = "py313"
-extend-exclude = ["static/vendor"]
+extend-exclude = ["static/vendor", "docs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "DJ", "S", "SIM"]
