@@ -121,3 +121,70 @@ class ChoreCompletion(models.Model):
 
     def __str__(self) -> str:
         return f"{self.chore.title} · {self.profile.display_name} · {self.occurrence_date}"
+
+
+class LedgerError(Exception):
+    pass
+
+
+class PointsQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise LedgerError("The points ledger is append-only. Add a correcting entry instead.")
+
+    def delete(self):
+        raise LedgerError("The points ledger is append-only. Add a correcting entry instead.")
+
+    def balances(self) -> dict[int, int]:
+        """{profile_id: balance} for everyone with at least one entry."""
+        return {
+            row["profile"]: row["total"]
+            for row in self.values("profile").annotate(total=models.Sum("delta"))
+        }
+
+    def balance_for(self, profile: Profile) -> int:
+        return self.filter(profile=profile).aggregate(total=models.Sum("delta"))["total"] or 0
+
+
+class PointsTransaction(models.Model):
+    """Append-only points ledger. A balance is the sum of a person's entries."""
+
+    class Reason(models.TextChoices):
+        CHORE_APPROVED = "chore_approved", "Chore approved"
+        MANUAL_ADJUST = "manual_adjust", "Adjusted by a parent"
+        REDEEMED = "redeemed", "Redeemed"
+
+    profile = models.ForeignKey(Profile, on_delete=models.PROTECT, related_name="points")
+    delta = models.IntegerField()
+    reason = models.CharField(max_length=20, choices=Reason.choices)
+    completion = models.OneToOneField(
+        ChoreCompletion,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="points_entry",
+        help_text="The approved chore this paid for (one entry per completion).",
+    )
+    created_by = models.ForeignKey(
+        Profile, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    note = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = PointsQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(condition=~models.Q(delta=0), name="points_delta_not_zero")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.profile.display_name} {self.delta:+d} ({self.get_reason_display()})"
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            raise LedgerError("The points ledger is append-only.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise LedgerError("The points ledger is append-only.")

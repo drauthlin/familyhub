@@ -2,6 +2,7 @@
   <h2 class="panel-title">
     {% if chores_all_done %}All done! 🎉{% else %}Your chores today{% endif %}
     {% if chores_today %}<span class="chores-progress">{{ chores_done }} of {{ chores_today|length }}</span>{% endif %}
+    <span class="points-balance">⭐ {{ points_balance }} point{{ points_balance|pluralize }}</span>
   </h2>
   {% if not chores_today %}<p class="agenda-empty">No chores today 🎉</p>{% endif %}
   <ul class="chore-list">
@@ -22,7 +23,7 @@
           {% csrf_token %}
           {% if item.status == "todo" or item.status == "rejected" %}
             <button type="submit" name="action" value="done" class="chore-done">Done!</button>
-          {% elif not item.completion.reviewed_by_id %}
+          {% elif item.status == "pending" %}
             <button type="submit" name="action" value="undo" class="nav-button chore-undo">Undo</button>
           {% endif %}
         </form>
