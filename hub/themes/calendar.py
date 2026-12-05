@@ -42,6 +42,19 @@ def season_for(day: date) -> str:
     return "autumn"
 
 
+def span_label(start: date, end: date) -> str:
+    """ "Jul 14–20", "Dec 28–Jan 3" or, for one day, "Aug 24"."""
+
+    def part(d: date) -> str:
+        return f"{d:%b} {d.day}"
+
+    if start == end:
+        return part(start)
+    if (start.year, start.month) == (end.year, end.month):
+        return f"{part(start)}–{end.day}"
+    return f"{part(start)}–{part(end)}"
+
+
 @dataclass(frozen=True)
 class Window:
     slug: str
@@ -51,14 +64,7 @@ class Window:
 
     @property
     def label(self) -> str:
-        def part(d: date) -> str:
-            return f"{d:%b} {d.day}"
-
-        if self.start.month == self.end.month:
-            span = f"{part(self.start)}–{self.end.day}"
-        else:
-            span = f"{part(self.start)}–{part(self.end)}"
-        return f"{self.name} ({span})"
+        return f"{self.name} ({span_label(self.start, self.end)})"
 
 
 def _window(slug: str, start: date, end: date) -> Window:
@@ -90,4 +96,41 @@ def holiday_for(day: date) -> Window | None:
         for window in holiday_windows(year):
             if window.start <= day <= window.end:
                 return window
+    return None
+
+
+def _is_leap(year: int) -> bool:
+    return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+
+
+def anniversary(year: int, month: int, day: int) -> date:
+    """That month and day in `year`. Feb 29 falls on Feb 28 in a non-leap year."""
+    if month == 2 and day == 29 and not _is_leap(year):
+        return date(year, 2, 28)
+    return date(year, month, day)
+
+
+def has_birthday(day: date, birthday: date) -> bool:
+    """Is `day` the person's birthday? Only the month and day of `birthday` matter."""
+    return anniversary(day.year, birthday.month, birthday.day) == day
+
+
+def event_occurrence(day: date, start: date, end: date, repeats: bool) -> tuple[date, date] | None:
+    """The occurrence of an event that contains `day`, as (first day, last day), or None.
+
+    A one-time event matches its exact dates. A yearly event matches the same month and day
+    window in every year from the one it started in; the window keeps its length, so a
+    Dec 28 to Jan 3 event runs over the year end, and one that starts on Feb 29 starts on
+    Feb 28 in a non-leap year.
+    """
+    if not repeats:
+        return (start, end) if start <= day <= end else None
+    length = end - start
+    for year in (day.year - 1, day.year):  # the window may have started last year
+        if year < start.year:
+            continue
+        first = anniversary(year, start.month, start.day)
+        last = first + length
+        if first <= day <= last:
+            return first, last
     return None
