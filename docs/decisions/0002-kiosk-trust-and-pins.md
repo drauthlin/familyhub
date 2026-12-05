@@ -20,7 +20,7 @@ CLAUDE.md says the kiosk opens to a shared family view, a 4-digit PIN opens a pe
 ## Consequences
 
 - A kid on the Kids VLAN who browses to the app sees an "This screen isn't set up" page, not the family view, once `DJANGO_DEBUG` is off.
-- Enrolling a screen needs a staff account: `docker compose run --rm web python manage.py createsuperuser` once.
+- Enrolling a screen needs a staff account with a second factor (ADR 0005): create Scott's sign-in with `docker compose exec web python manage.py parent_login scott` and add an authenticator app or passkey. See [docs/go-live.md](../go-live.md).
 - Clearing the kiosk browser's cookies un-enrolls it; re-enroll from the same page.
 - A 4-digit PIN with a 5-try lockout allows at most 5 guesses per 5 minutes per profile (about 1,440 a day), which is acceptable for a convenience boundary and is why settings and screen time also require a parent PIN plus audit logging.
 

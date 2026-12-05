@@ -46,7 +46,7 @@ Do the steps in this order. Each step ends with something you can check before g
 | 1 | Mac mini host setup | [section 3](#3-mac-mini-host-setup) | Mac mini restarts by itself after a power cut (or you have decided it should not, section 3.2) |
 | 2 | Home Assistant VM, integrations and the `hub-service` token | [ha-setup.md](ha-setup.md) steps 1 to 6 | `http://192.168.20.11:8123` loads; token created for a **non-administrator** `hub-service` user |
 | 3 | Hub on the Mac mini, live HA, HTTPS still off | [section 4](#4-install-and-configure-the-hub-in-production) steps 1 to 7 | `curl -s http://localhost:8000/healthz` shows `"status": "ok"` and `"mode": "live", "ok": true` |
-| 4 | HTTPS and DNS. Only now turn on `COMPOSE_PROFILES=https` and `HUB_HTTPS=1` in `.env` ("turn on in order step 4 (remote-access.md step 5)") | [remote-access.md](remote-access.md) steps 1 to 5 | `https://hub.hladkygrant.com/healthz` works from a laptop |
+| 4 | HTTPS and DNS. Only now turn on `COMPOSE_PROFILES=https` and `HUB_HTTPS=1` in `.env` (remote-access.md step 5 says when) | [remote-access.md](remote-access.md) steps 1 to 5 | `https://hub.hladkygrant.com/healthz` works from a laptop |
 | 5 | Parent sign-in, authenticator app and passkeys | [section 4, step 8](#4-install-and-configure-the-hub-in-production) | Scott signs in with a passkey and has an authenticator app; Kathleen next |
 | 6 | Family onboarding: **every PIN set**, chores, themes | steps below | Every person has a real PIN |
 | 7 | Kiosk computer and enrollment | [section 5](#5-the-kiosk-computer) | Kiosk shows Home after a reboot |
@@ -406,7 +406,7 @@ You can also run `libinput list-devices` (package `libinput-tools`) to see wheth
 
 ## 7. Backups and restore
 
-✅ for the script and the restore sequence (tested on the MacBook against the dev stack, see below); ⚠️ for scheduling and copying off the machine.
+✅ for the script and the restore into a scratch database (tested on the MacBook against the dev stack, see below); ⚠️ for restoring over the live database, scheduling and copying off the machine.
 
 ### 7.1 What to back up, and why
 
