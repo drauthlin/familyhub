@@ -251,4 +251,13 @@ The family coordinates on Discord and already uses a Claude bot there for the sh
 3. **Hub API for the bot.** A small token-protected endpoint (`/api/lists/shopping`) the bot calls instead of HA. Only worth it if the bot later needs hub-only data (chores, points, notes). Needs TLS (milestone 14) and a bot credential.
 4. **Hub runs its own Discord bot.** Not recommended: a second bot, a new outbound connection and a new dependency.
 
-Open question for Scott: where does the bot keep the shopping list today? If it has its own list, we pick one source of truth and move the items once.
+**Where the list lives today (Scott, 2026-12-04):** a document in Kathleen's Claude project, which the bot reads and edits.
+
+**Recommendation: make HA's `todo.shopping_list` the one source of truth.** It runs on the Mac mini (HA VM), is covered by HA backups, works when no chat is open, and is already what the kiosk, the HA app and Assist (including a local model later) use. The Claude project document then stops being the list.
+
+How the bot reaches it depends on where the bot runs:
+
+- **Bot runs on the Mac mini (recommended).** A small Discord bot process on the Mac mini talks to HA on the LAN with its own HA user and token (REST `todo.*` or HA's MCP Server integration). Its only outbound connection is to Discord, and it can use the Claude API or the local model. Nothing in HA is exposed to the internet.
+- **Bot stays in claude.ai.** Claude would need a remote connector to HA's MCP server, so HA must be reachable from the internet (Nabu Casa or a tunnel). It works, but it puts HA on the internet; not recommended without that review.
+
+**Moving over:** copy the current items into `todo.shopping_list` once (HA's to-do UI, or a one-off import), then point the bot at HA and retire the document. The bot itself lives outside this repo; building it or changing this repo for it needs Scott's go-ahead.
