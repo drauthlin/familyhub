@@ -207,6 +207,8 @@ def test_mark_done_without_approval_is_approved(client, household):
     enter_pin(client, "elias")
     mark(client, chore)
     assert ChoreCompletion.objects.get().status == "approved"
+    mark(client, chore, "undo")  # points are paid, so no undo
+    assert ChoreCompletion.objects.count() == 1
 
 
 def test_double_tap_records_once(client, household):

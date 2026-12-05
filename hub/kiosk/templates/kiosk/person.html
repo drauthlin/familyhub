@@ -49,7 +49,9 @@
   <aside class="person-actions">
     <a class="done-button add-event-button" href="{% url 'kiosk:add_event' %}">＋ Add an event</a>
     <a class="done-button add-event-button" href="{% url 'lists:notes' %}">📝 Notes</a>
-    {% if profile.is_kid %}<span class="coming-soon">⭐ Points arrive soon.</span>{% else %}<span class="coming-soon">🛠️ Parent tools are coming soon.</span>{% endif %}
+    {% if not profile.is_kid %}
+      <a class="done-button add-event-button" href="{% url 'chores:approvals' %}">✅ Approvals{% if pending_count %} <span class="count-badge">{{ pending_count }}</span>{% endif %}</a>
+    {% endif %}
   </aside>
 </main>
 <div class="night-overlay" data-night-overlay aria-hidden="true"></div>

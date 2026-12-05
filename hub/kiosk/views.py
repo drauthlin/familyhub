@@ -9,6 +9,8 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from hub import audit
+from hub.chores.approvals import pending_queue
+from hub.chores.models import PointsTransaction
 from hub.chores.views import chores_context
 from hub.core import clock
 from hub.integrations.homeassistant import HomeAssistantError, get_adapter
@@ -61,10 +63,18 @@ def family_view(request):
         **screen_context(now),
         **_agenda_context(now),
         **_weather_context(),
-        "profiles": Profile.objects.filter(is_active=True),
+        "profiles": _with_balances(Profile.objects.filter(is_active=True)),
         "preview_notes": Note.objects.preview(now.date()),
     }
     return render(request, "kiosk/family.html", context)
+
+
+def _with_balances(profiles) -> list[Profile]:
+    balances = PointsTransaction.objects.balances()
+    people = list(profiles)
+    for p in people:
+        p.points_balance = balances.get(p.pk, 0)
+    return people
 
 
 @require_GET
@@ -175,6 +185,7 @@ def person_view(request):
         "hidden_count": max(0, len(mine) - MAX_PERSON_ROWS),
         "idle_seconds": idle_limit_seconds(profile),
         **chores_context(profile, now.date()),
+        "pending_count": 0 if profile.is_kid else pending_queue().count(),
     }
     return render(request, "kiosk/person.html", context)
 

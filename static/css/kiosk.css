@@ -885,3 +885,48 @@ button { font: inherit; color: inherit; }
 .chore-points .chore-state { margin-left: 16px; font-size: 26px; }
 .chore-state.is-rejected { color: var(--warn); }
 .has-chores .now-badge { justify-self: start; }
+
+/* --- Approvals and points ------------------------------------------------------ */
+.approvals {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  padding: 28px 32px;
+  background: var(--panel);
+  border-radius: var(--radius);
+  overflow-y: auto;
+}
+.approvals-bar { display: flex; align-items: center; gap: 24px; }
+.approvals-count { flex: 1; margin: 0; font-size: 36px; font-weight: 700; }
+.approval-list { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 0; padding: 0; list-style: none; }
+.approval-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 120px;
+  padding: 16px 22px;
+  border-radius: 18px;
+  border-left: 14px solid var(--who);
+  background: var(--bg);
+}
+.approval-card form { display: flex; gap: 12px; align-items: center; }
+.approval-card .chore-title { font-size: 34px; }
+.approval-card .chore-done { min-width: 170px; font-size: 32px; }
+.approval-meta { font-size: 24px; color: var(--muted); }
+.points-balance { float: right; font-size: 30px; color: var(--warn); font-weight: 800; }
+.person-points { display: block; font-size: 24px; color: var(--warn); }
+.count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 48px;
+  margin-left: 10px;
+  padding: 0 12px;
+  border-radius: 24px;
+  background: #fff;
+  color: #04111d;
+  font-size: 28px;
+}
+.person-label { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }

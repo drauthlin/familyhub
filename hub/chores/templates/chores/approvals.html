@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Approvals · {{ household_name }}{% endblock %}
+{% block head %}
+  <script src="{% static 'js/night.js' %}" defer></script>
+  <script src="{% static 'js/idle.js' %}" defer></script>
+{% endblock %}
+{% block body_class %}kiosk{% if is_night %} is-night{% endif %}{% endblock %}
+{% block body_attrs %}style="--who: {{ profile.color }}" data-tz="{{ time_zone }}" data-night-start="{{ night_start }}" data-night-end="{{ night_end }}" data-wake-seconds="{{ wake_seconds }}" data-idle-seconds="{{ idle_seconds }}" data-idle-url="{% url 'kiosk:family' %}"{% endblock %}
+
+{% block body %}
+<main class="list-view">
+  <header class="week-bar">
+    <a class="nav-button" href="{% url 'kiosk:person' %}">← Back</a>
+    <h1 class="week-title">✅ Chores to approve</h1>
+  </header>
+
+  {% partialdef queue inline %}
+  <section class="approvals" id="approvals" aria-label="Chores waiting for a parent">
+    <div class="approvals-bar">
+      <p class="approvals-count">{% if queue %}{{ queue|length }} waiting{% else %}Nothing waiting 🎉{% endif %}</p>
+      {% if message %}<p class="field-error" role="status">{{ message }}</p>{% endif %}
+      {% if queue|length > 1 %}
+        <form method="post" action="{% url 'chores:approvals_review' %}"
+              hx-post="{% url 'chores:approvals_review' %}" hx-target="#approvals" hx-swap="outerHTML"
+              hx-disabled-elt="find button">
+          {% csrf_token %}
+          <button type="submit" name="action" value="approve_all" class="done-button">Approve all</button>
+        </form>
+      {% endif %}
+    </div>
+    <ul class="approval-list">
+      {% for c in queue %}
+        <li class="approval-card" style="--who: {{ c.profile.color }}">
+          <span class="chore-icon" aria-hidden="true">{{ c.chore.icon }}</span>
+          <span class="chore-body">
+            <span class="chore-title">{{ c.chore.title }}</span>
+            <span class="approval-meta">{{ c.profile.avatar }} {{ c.profile.display_name }} · {% if c.occurrence_date == now.date %}today{% else %}{{ c.occurrence_date|date:"D M j" }}{% endif %} · ⭐ {{ c.chore.points }}</span>
+          </span>
+          <form method="post" action="{% url 'chores:approvals_review' %}"
+                hx-post="{% url 'chores:approvals_review' %}" hx-target="#approvals" hx-swap="outerHTML"
+                hx-disabled-elt="find button">
+            {% csrf_token %}
+            <input type="hidden" name="completion" value="{{ c.pk }}">
+            <button type="submit" name="action" value="reject" class="nav-button">Not yet</button>
+            <button type="submit" name="action" value="approve" class="chore-done">Approve</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endpartialdef %}
+</main>
+<div class="night-overlay" data-night-overlay aria-hidden="true"></div>
+{% endblock %}
