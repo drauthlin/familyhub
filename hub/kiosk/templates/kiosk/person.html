@@ -50,6 +50,7 @@
     <a class="done-button add-event-button" href="{% url 'kiosk:add_event' %}">＋ Add an event</a>
     <a class="done-button add-event-button" href="{% url 'lists:notes' %}">📝 Notes</a>
     {% if not profile.is_kid %}
+      <a class="done-button add-event-button" href="{% url 'parents:home' %}">⚙️ Parent tools</a>
       <a class="done-button add-event-button" href="{% url 'chores:approvals' %}">✅ Approvals{% if pending_count %} <span class="count-badge">{{ pending_count }}</span>{% endif %}</a>
     {% endif %}
   </aside>

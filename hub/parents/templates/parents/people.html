@@ -1,0 +1,21 @@
+{% extends "parents/base.html" %}
+{% block panel %}
+<p class="panel-note">PINs are 4 digits. {% if profile.is_admin %}As the admin parent, you can set anyone's PIN.{% else %}You can set the kids' PINs and your own.{% endif %} Unlock clears a 5-minute lockout.</p>
+<ul class="admin-list">
+  {% for p in people %}
+    <li class="admin-row" style="--who: {{ p.color }}">
+      <span class="chore-icon" aria-hidden="true">{{ p.avatar }}</span>
+      <span class="admin-main">
+        <span class="admin-title">{{ p.display_name }}</span>
+        <span class="admin-meta">{{ p.get_role_display }}{% if not p.has_pin %} · no PIN yet{% endif %}{% if p.locked %} · <strong class="is-warn">locked out</strong>{% endif %}</span>
+      </span>
+      {% if p.can_set %}
+        {% if p.locked %}
+          <form method="post" action="{% url 'parents:unlock' p.slug %}">{% csrf_token %}<button type="submit" class="nav-button">Unlock</button></form>
+        {% endif %}
+        <a class="nav-button" href="{% url 'parents:set_pin' p.slug %}">Set PIN</a>
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>
+{% endblock %}

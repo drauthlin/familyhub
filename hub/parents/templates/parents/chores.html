@@ -1,0 +1,30 @@
+{% extends "parents/base.html" %}
+{% block panel %}
+<div class="panel-head">
+  <p class="panel-note">Chores come up on each kid's view on the days you pick. Paused chores don't come up.</p>
+  <a class="done-button" href="{% url 'parents:chore_new' %}">＋ New chore</a>
+</div>
+<ul class="admin-list">
+  {% for c in chores %}
+    <li class="admin-row{% if not c.is_active %} is-paused{% endif %}">
+      <span class="chore-icon" aria-hidden="true">{{ c.icon }}</span>
+      <span class="admin-main">
+        <span class="admin-title">{{ c.title }}{% if not c.is_active %} <em>(paused)</em>{% endif %}</span>
+        <span class="admin-meta">
+          {% if c.recurrence == "daily" %}Every day{% elif c.recurrence == "weekly" %}{{ c.weekday_labels|join:", " }}{% else %}Once, {{ c.starts_on|date:"D M j" }}{% endif %}
+          · ⭐ {{ c.points }}
+          · {% for p in c.assignees.all %}{{ p.avatar }} {{ p.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+          {% if c.rotation %}· takes turns{% endif %}
+          {% if not c.requires_approval %}· no approval{% endif %}
+        </span>
+      </span>
+      <a class="nav-button" href="{% url 'parents:chore_edit' c.pk %}">Edit</a>
+      <form method="post" action="{% url 'parents:chore_toggle' c.pk %}">{% csrf_token %}
+        <button type="submit" class="nav-button">{% if c.is_active %}Pause{% else %}Resume{% endif %}</button>
+      </form>
+    </li>
+  {% empty %}
+    <li class="agenda-empty">No chores yet.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

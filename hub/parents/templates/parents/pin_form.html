@@ -1,0 +1,21 @@
+{% extends "parents/base.html" %}
+{% block panel %}
+<form class="event-form admin-form pin-set-form" method="post" autocomplete="off">
+  {% csrf_token %}
+  <p class="field-label field-wide">{{ target.avatar }} New PIN for {{ target.display_name }}</p>
+  <div class="field">
+    <label for="id_pin">New PIN</label>
+    <input type="password" name="pin" id="id_pin" inputmode="numeric" pattern="\d{4}" maxlength="4" autocomplete="new-password">
+    {% for e in form.pin.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+  </div>
+  <div class="field">
+    <label for="id_confirm">Type it again</label>
+    <input type="password" name="confirm" id="id_confirm" inputmode="numeric" pattern="\d{4}" maxlength="4" autocomplete="new-password">
+    {% for e in form.confirm.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+  </div>
+  <div class="form-actions">
+    <a class="nav-button" href="{% url 'parents:people' %}">Cancel</a>
+    <button type="submit" class="done-button">Save PIN</button>
+  </div>
+</form>
+{% endblock %}
