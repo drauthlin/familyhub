@@ -1,6 +1,7 @@
 from django.urls import path
 
 from hub.kiosk import pager, views
+from hub.themes import views as theme_views
 
 app_name = "kiosk"
 
@@ -14,6 +15,7 @@ urlpatterns = [
     path("kiosk/weather", views.weather_partial, name="weather"),
     path("kiosk/people", views.people_row_partial, name="people_row"),
     path("kiosk/panel/<slug:name>", pager.panel_view, name="panel"),
+    path("kiosk/theme", theme_views.theme_state, name="theme"),
     path("kiosk/pin/<slug:slug>", views.pin_view, name="pin"),
     path("kiosk/enroll", views.enroll_view, name="enroll"),
     path("kiosk/unenroll", views.unenroll_view, name="unenroll"),

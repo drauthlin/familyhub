@@ -8,6 +8,10 @@
   --muted: #94a3b8;
   --accent: #38bdf8;
   --warn: #fbbf24;
+  --panel-deep: #0f1829;
+  --panel-press: #1c2942;
+  --panel-press-2: #2a3b5c;
+  --panel-now: #13233d;
   --radius: 20px;
   --touch-min: 56px; /* CLAUDE.md: touch targets at least 56px */
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -133,7 +137,7 @@ body.kiosk {
   gap: 24px;
   min-height: 88px;
   padding: 12px 24px 12px 28px;
-  background: #0f1829;
+  background: var(--panel-deep);
   border-radius: 14px;
   border-left: 14px solid var(--who);
 }
@@ -176,7 +180,7 @@ body.kiosk {
 .agenda-item.is-past { opacity: 0.45; }
 
 .agenda-item.is-now {
-  background: #13233d;
+  background: var(--panel-now);
   box-shadow: inset 0 0 0 3px var(--accent);
 }
 
@@ -284,7 +288,7 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
 }
 
-.person-button:active { background: #1c2942; }
+.person-button:active { background: var(--panel-press); }
 .person-avatar { font-size: 52px; line-height: 1; }
 .person-name { font-size: 32px; font-weight: 700; }
 
@@ -336,13 +340,13 @@ button { font: inherit; color: inherit; }
   min-width: 140px;
   border: 0;
   border-radius: 20px;
-  background: #1c2942;
+  background: var(--panel-press);
   font-size: 44px;
   font-weight: 700;
   cursor: pointer;
 }
 
-.pin-key:active { background: #2a3b5c; }
+.pin-key:active { background: var(--panel-press-2); }
 .pin-key:disabled { opacity: 0.5; }
 .pin-cancel, .pin-back { font-size: 30px; color: var(--muted); }
 
@@ -442,7 +446,7 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
 }
 
-.nav-button:active { background: #1c2942; }
+.nav-button:active { background: var(--panel-press); }
 .nav-button.arrow { font-size: 52px; padding: 0 24px; line-height: 1; }
 .nav-spacer { min-width: 200px; }
 
@@ -532,12 +536,12 @@ button { font: inherit; color: inherit; }
   flex-direction: column;
   gap: 2px;
   padding: 10px 12px 10px 14px;
-  background: #0f1829;
+  background: var(--panel-deep);
   border-radius: 10px;
   border-left: 10px solid var(--who);
 }
 
-.week-item.is-all-day { background: color-mix(in srgb, var(--who) 28%, #0f1829); }
+.week-item.is-all-day { background: color-mix(in srgb, var(--who) 28%, var(--panel-deep)); }
 .week-item.is-past { opacity: 0.5; }
 .week-item.is-now { box-shadow: inset 0 0 0 2px var(--accent); }
 .week-time { font-size: 20px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -1088,3 +1092,11 @@ body:has(> .pager) {
 .panel-loading,
 .panel-failed-text { margin: 0; }
 .panel-slot .nav-button { min-height: 72px; }
+
+/* --- Themes (milestone 16) ---------------------------------------------- */
+.theme-motif {
+  margin-left: 20px;
+  font-size: 40px;
+  letter-spacing: 6px;
+  vertical-align: middle;
+}

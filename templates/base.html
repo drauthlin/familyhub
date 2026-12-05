@@ -5,11 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
   <title>{% block title %}{{ household_name }}{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/kiosk.css' %}">
+  {% if theme_info.theme.css %}<style id="theme">{{ theme_info.theme.css }}</style>{% endif %}
   <script src="{% static 'vendor/htmx-2.0.11.min.js' %}" defer></script>
+  <script src="{% static 'js/theme.js' %}" defer></script>
   {% if live_events_url %}<script src="{% static 'js/live.js' %}" defer></script>{% endif %}
   {% block head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}" {% block body_attrs %}{% endblock %}{% if live_events_url %} data-live-url="{{ live_events_url }}"{% endif %}
+      data-theme="{{ theme_info.theme.slug }}" data-theme-url="{% url 'kiosk:theme' %}"{% if theme_info.preview_seconds %} data-theme-preview-seconds="{{ theme_info.preview_seconds }}"{% endif %}
       hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   {% block body %}{% endblock %}
 </body>
