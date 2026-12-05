@@ -22,7 +22,7 @@ ALLOWED_VARIABLES = {
 }
 SURFACES = ["--bg", "--panel", "--panel-deep", "--panel-press", "--panel-press-2", "--panel-now"]
 # Secular motifs only. Adding a character here is a deliberate decision.
-ALLOWED_MOTIF = set("❄☀🍂🌷🎆💝🍀🐰🥚🎃🦇🦃🥧🎄🎁⛄")
+ALLOWED_MOTIF = set("❄☀🍂🌷🎆💝🍀🐰🥚🎃🦇🦃🥧🎄🎁⛄🎂🎈🎉")
 
 
 def test_colors_helpers():
@@ -46,6 +46,7 @@ def test_expected_themes_exist():
         "halloween",
         "thanksgiving",
         "christmas",
+        "birthday",
     ]
     assert registry.DEFAULT is THEMES["default"]
     assert registry.get("halloween") is THEMES["halloween"]
@@ -98,4 +99,11 @@ def test_every_theme_has_a_kind_and_name():
     for slug, theme in THEMES.items():
         assert theme.slug == slug
         assert theme.name
-        assert theme.kind in {"default", "season", "holiday"}
+        assert theme.kind in {"default", "season", "holiday", "event"}
+
+
+def test_the_birthday_theme_is_for_parents_not_kids_pickers():
+    birthday = THEMES["birthday"]
+    assert (birthday.kind, birthday.motif) == ("event", "🎂🎈🎉")
+    assert birthday.kid_ok is False
+    assert birthday.get_kind_label == "Special day"
