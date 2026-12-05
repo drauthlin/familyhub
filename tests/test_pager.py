@@ -127,3 +127,11 @@ def test_shell_ends_a_person_session(kiosk_client):
 def test_shell_needs_an_enrolled_screen(client, settings):
     settings.KIOSK_REQUIRE_DEVICE = True
     assert client.get("/").status_code == 403
+
+
+def test_pager_assets_exist():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent / "static"
+    assert "data-pager" in (root / "js" / "pager.js").read_text()
+    assert ".pager-tabs" in (root / "css" / "kiosk.css").read_text()
