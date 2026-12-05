@@ -74,9 +74,9 @@ def personal_theme(profile) -> Theme | None:
 def active_theme(today: date, profile=None) -> Resolved:
     """The theme for `today`, for this person if given. Never raises: errors mean Default."""
     try:
-        personal = personal_theme(profile)
-        if personal is not None:
-            return Resolved(personal, "Your own theme", "person")
+        own = personal_theme(profile)
+        if own is not None:
+            return Resolved(own, "Your own theme", "person")
         return _resolve(today)
     except Exception:
         log.warning("Theme resolution failed; using the Default theme", exc_info=True)

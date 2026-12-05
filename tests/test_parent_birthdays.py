@@ -145,3 +145,16 @@ def test_only_the_month_and_day_matter_on_the_screens(client):
     save(client, "brian", "2014-12-02", True)
     html = client.get("/").content.decode()  # the shared screen is always the family view
     assert "Happy birthday Brian" in html and "2014" not in html
+
+
+def test_a_failing_audit_write_rolls_the_birthday_back(client, monkeypatch):
+    enter_pin(client, "scott")
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("audit down")
+
+    monkeypatch.setattr("hub.parents.views.audit.record", boom)
+    with pytest.raises(RuntimeError):
+        save(client, "brian", "2014-12-02", True)
+    brian = person("brian")
+    assert brian.birthday is None and not brian.show_birthday

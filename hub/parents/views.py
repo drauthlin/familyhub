@@ -237,25 +237,26 @@ def set_birthday(request, slug: str):
         birthday = form.cleaned_data["birthday"]
         show = form.cleaned_data["show_birthday"]
         if (birthday, show) != (target.birthday, target.show_birthday):
-            target.birthday = birthday
-            target.show_birthday = show
-            target.save(update_fields=["birthday", "show_birthday", "updated_at"])
-            name = target.display_name
-            if show:
-                summary = f"Set {name}'s birthday and turned the family-screen greeting on"
-            elif birthday:
-                summary = f"Set {name}'s birthday; no greeting on the family screen"
-            else:
-                summary = f"Cleared {name}'s birthday"
-            audit.record(
-                "profile.birthday",
-                summary,  # never the date: it is personal and only month and day are used
-                source=audit_source(request),
-                actor=request.parent,
-                target=target,
-                metadata={"show": show, "has_birthday": birthday is not None},
-                request=request,
-            )
+            with transaction.atomic():
+                target.birthday = birthday
+                target.show_birthday = show
+                target.save(update_fields=["birthday", "show_birthday", "updated_at"])
+                name = target.display_name
+                if show:
+                    summary = f"Set {name}'s birthday and turned the family-screen greeting on"
+                elif birthday:
+                    summary = f"Set {name}'s birthday; no greeting on the family screen"
+                else:
+                    summary = f"Cleared {name}'s birthday"
+                audit.record(
+                    "profile.birthday",
+                    summary,  # never the date: it is personal and only month and day are used
+                    source=audit_source(request),
+                    actor=request.parent,
+                    target=target,
+                    metadata={"show": show, "has_birthday": birthday is not None},
+                    request=request,
+                )
         messages.success(request, f"Saved {target.display_name}'s birthday settings")
         return redirect("parents:people")
     if form.is_bound:

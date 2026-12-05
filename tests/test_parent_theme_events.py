@@ -200,3 +200,13 @@ def test_an_event_today_shows_on_the_screen_and_the_themes_page(client):
     assert "Event: First day of school (Dec 2)" in html
     assert client.get("/kiosk/theme").json() == {"theme": "easter"}
     assert 'data-theme="easter"' in client.get("/").content.decode()
+
+
+def test_each_delete_button_names_its_event(client):
+    make(name="Spring break", starts_on=date(2027, 3, 20), ends_on=date(2027, 3, 27))
+    make()
+    enter_pin(client, "scott")
+    html = client.get("/parent/themes").content.decode()
+    assert 'aria-label="Delete Spring break"' in html
+    assert 'aria-label="Delete Camp Quest week"' in html
+    assert '<span aria-hidden="true">🗑️</span>' in html

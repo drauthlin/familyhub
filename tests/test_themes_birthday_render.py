@@ -1,5 +1,7 @@
 """The birthday on the screen: greeting, attributes, endpoint, wiring (M16 stage C)."""
 
+import html as htmllib
+import re
 from datetime import date
 from pathlib import Path
 
@@ -112,3 +114,37 @@ def test_the_script_reloads_when_the_greeting_changes():
 def test_the_greeting_has_styles_in_the_theme_section():
     section = CSS.split("Themes (milestone 16)", 1)[1]
     assert ".theme-greeting" in section
+
+
+def page_greeting(html):
+    """The page's data-theme-greeting value, or None when the attribute is absent."""
+    found = re.search(r'data-theme-greeting="([^"]*)"', html)
+    return htmllib.unescape(found.group(1)) if found else None
+
+
+def assert_page_matches_endpoint(client, path, expect_greeting):
+    page = page_greeting(client.get(path).content.decode())
+    endpoint = client.get("/kiosk/theme").json().get("greeting")
+    assert page == endpoint
+    assert (page is not None) is expect_greeting
+
+
+def test_the_page_greeting_always_matches_the_theme_endpoint(client):
+    # family view on a birthday: present on both
+    born("brian")
+    assert_page_matches_endpoint(client, "/", True)
+    assert page_greeting(client.get("/").content.decode()) == "Happy birthday Brian"
+
+    # a person with their own theme: their theme wins, so absent on both
+    Profile.objects.filter(slug="aiden").update(theme="autumn")
+    enter_pin(client, "aiden")
+    assert_page_matches_endpoint(client, "/me", False)
+
+    # a person without one: the birthday look and the greeting, equal on both
+    enter_pin(client, "scott")
+    assert_page_matches_endpoint(client, "/me", True)
+
+    # an ordinary day: absent on both
+    born("brian", date(2014, 12, 3))
+    assert_page_matches_endpoint(client, "/", False)
+    assert_page_matches_endpoint(client, "/me", False)
