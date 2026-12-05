@@ -5,6 +5,7 @@
 {% block head %}
   {% if remote %}
     <meta name="theme-color" content="#0b1220">
+    {% include "_pwa_head.html" %}
     <link rel="stylesheet" href="{% static 'css/remote.css' %}">
   {% else %}
     <script src="{% static 'js/night.js' %}" defer></script>

@@ -184,10 +184,22 @@ ACCOUNT_REAUTH_MINUTES = int(env_str("ACCOUNT_REAUTH_MINUTES", default="10"))
 ACCOUNT_MAX_FAILURES = 5
 ACCOUNT_LOCKOUT_MINUTES = 15
 
-# --- Security headers (TLS terminates at Caddy in a later milestone) ------
+# --- HTTPS (ADR 0004): Caddy terminates TLS for HUB_HOSTNAME -------------
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 SESSION_COOKIE_HTTPONLY = True
+SECURE_REFERRER_POLICY = "same-origin"
+HUB_HTTPS = env_bool("HUB_HTTPS", default=False)
+if HUB_HOSTNAME not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(HUB_HOSTNAME)
+# uvicorn trusts X-Forwarded-Proto only from Caddy (FORWARDED_ALLOW_IPS), so
+# request.is_secure() is true for requests that came in over TLS.
+SESSION_COOKIE_SECURE = HUB_HTTPS
+CSRF_COOKIE_SECURE = HUB_HTTPS
+CSRF_TRUSTED_ORIGINS = [f"https://{HUB_HOSTNAME}"] if HUB_HTTPS else []
+# One year, this hostname only (no includeSubDomains: the rest of the domain
+# isn't ours to decide here).
+SECURE_HSTS_SECONDS = 31_536_000 if HUB_HTTPS else 0
 
 LOGGING = {
     "version": 1,
