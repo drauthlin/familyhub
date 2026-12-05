@@ -296,12 +296,13 @@ def themes(request):
     if request.method == "POST":
         return _themes_post(request)
     today = clock.local_now().date()
+    override = ThemeOverride.current()
     return _page(
         request,
         "parents/themes.html",
         "themes",
         resolved=resolver.active_theme(today),
-        override=ThemeOverride.current(),
+        override=override if override is not None and override.is_active_on(today) else None,
         themes=list(registry.THEMES.values()),
         durations=THEME_DURATIONS,
     )
@@ -326,11 +327,11 @@ def _themes_post(request):
         return redirect("parents:themes")
 
     form = ThemeForm(request.POST)
-    wants_days = action == "use"
+    valid_durations = {value for value, _label in THEME_DURATIONS}
     if (
         action not in ("use", "preview")
         or not form.is_valid()
-        or (wants_days and "duration" not in request.POST)
+        or (action == "use" and request.POST.get("duration") not in valid_durations)
     ):
         messages.error(request, "Pick a theme, and for how long.")
         return redirect("parents:themes")

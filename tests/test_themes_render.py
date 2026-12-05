@@ -100,6 +100,20 @@ def test_preview_sets_the_countdown_attribute(client, frozen_now):
     assert 'data-theme-preview-seconds="30"' in html
 
 
+def test_preview_countdown_reaches_the_phone_parent_page(client, frozen_now, django_user_model):
+    from hub.profiles.models import Profile
+
+    from .conftest import sign_in
+
+    user = django_user_model.objects.create_user("kathleen", password="x")
+    Profile.objects.filter(slug="kathleen").update(user=user)
+    sign_in(client, user)
+    client.post("/parent/themes", {"action": "preview", "theme": "christmas"})
+    html = client.get("/parent/themes").content.decode()
+    assert 'class="remote"' in html
+    assert 'data-theme-preview-seconds="30"' in html
+
+
 # --- CSS wiring ---------------------------------------------------------------------------
 
 

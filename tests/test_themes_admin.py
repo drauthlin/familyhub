@@ -84,6 +84,7 @@ def test_the_override_changes_what_the_kiosk_shows(client):
         {"action": "use", "theme": "nope", "duration": "0"},
         {"action": "use", "theme": "easter", "duration": "5"},
         {"action": "use", "theme": "easter"},
+        {"action": "use", "theme": "easter", "duration": ""},
         {"action": "use", "duration": "0"},
         {"action": "dance", "theme": "easter", "duration": "0"},
     ],
@@ -115,6 +116,14 @@ def test_page_offers_clear_only_when_an_override_exists(client):
     assert 'value="clear"' not in client.get("/parent/themes").content.decode()
     ThemeOverride.set("easter", None, by="Scott")
     assert 'value="clear"' in client.get("/parent/themes").content.decode()
+
+
+def test_page_hides_clear_for_an_expired_override_but_clear_still_removes_it(client):
+    ThemeOverride.set("easter", date(2026, 12, 1), by="Scott")  # ended yesterday
+    enter_pin(client, "scott")
+    assert 'value="clear"' not in client.get("/parent/themes").content.decode()
+    client.post("/parent/themes", {"action": "clear"})
+    assert ThemeOverride.current() is None
 
 
 # --- Preview ---------------------------------------------------------------------------
