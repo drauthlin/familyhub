@@ -45,16 +45,18 @@ def test_kids_see_the_short_list(client):
     enter_pin(client, "brian")
     html = client.get("/me/theme").content.decode()
     assert "Same as the house" in html
-    for name in ("Default", "Winter", "Spring", "Summer", "Autumn"):
-        assert name in html
-    assert "Halloween" not in html and "Christmas" not in html
+    assert 'value=""' in html
+    for slug in ("default", "winter", "spring", "summer", "autumn"):
+        assert f'value="{slug}"' in html
+    for slug in ("halloween", "christmas"):
+        assert f'value="{slug}"' not in html
 
 
 def test_parents_see_every_theme(client):
     enter_pin(client, "kathleen")
     html = client.get("/me/theme").content.decode()
-    for name in ("Halloween", "Christmas", "Easter", "Thanksgiving"):
-        assert name in html
+    for slug in ("halloween", "christmas", "easter", "thanksgiving"):
+        assert f'value="{slug}"' in html
 
 
 def test_the_current_choice_is_marked(client):

@@ -88,7 +88,23 @@ def test_a_locked_kid_is_back_on_the_house_theme_everywhere(client):
     brian.theme = "autumn"
     brian.save()
     enter_pin(client, "scott")
+    enter_pin(client, "brian")  # replaces the parent session with Brian's view
+    assert 'data-theme="autumn"' in client.get("/me").content.decode()  # control: unlocked
+    enter_pin(client, "scott")  # the lock needs a parent session
     client.post("/parent/people/brian/theme-lock", {"locked": "1"})
-    client.post("/kiosk/pin/brian", {"pin": "1234"})
+    enter_pin(client, "brian")
     assert 'data-theme="winter"' in client.get("/me").content.decode()
+    assert 'data-theme="winter"' in client.get("/week").content.decode()
     assert person("brian").theme == "autumn"  # their choice is kept for when it is unlocked
+
+
+@pytest.mark.parametrize("data", [{}, {"locked": ""}, {"locked": "yes"}])
+def test_a_bad_lock_value_is_a_400_and_changes_nothing(client, data):
+    brian = person("brian")
+    brian.theme_locked = True
+    brian.save()
+    enter_pin(client, "scott")
+    r = client.post("/parent/people/brian/theme-lock", data)
+    assert r.status_code == 400
+    assert person("brian").theme_locked is True
+    assert not actions("profile.theme_lock") and not actions("profile.theme_unlock")

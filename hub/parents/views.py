@@ -11,7 +11,7 @@ from __future__ import annotations
 from django.conf import settings
 from django.contrib import messages
 from django.db import transaction
-from django.http import HttpResponseForbidden
+from django.http import HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -202,7 +202,10 @@ def theme_lock(request, slug: str):
     target = get_object_or_404(Profile, slug=slug, is_active=True)
     if not target.is_kid:
         return HttpResponseForbidden("Only kids' themes can be locked")
-    locked = request.POST.get("locked") == "1"
+    value = request.POST.get("locked")
+    if value not in ("0", "1"):
+        return HttpResponseBadRequest("locked must be 0 or 1")
+    locked = value == "1"
     if target.theme_locked != locked:
         target.theme_locked = locked
         target.save(update_fields=["theme_locked", "updated_at"])

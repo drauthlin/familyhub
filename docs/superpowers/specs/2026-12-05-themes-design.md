@@ -44,7 +44,7 @@ A theme cannot change `--who`, the warning color, the main text color, sizes or 
 3. Holiday.
 4. Season.
 
-On a person's own view after their PIN, their chosen theme comes first, unless a parent locked their choice, in which case the household theme applies. The shared family view always uses the household theme. If a stored slug is not in the registry, or resolution raises, fall back to Default and log a warning; a bad row never blanks the kiosk.
+On a person's own view after their PIN, their chosen theme comes first, unless a parent locked their choice, in which case the household theme applies. An unusable personal theme (unknown slug, a holiday theme on a kid, or a locked kid) is ignored and the household theme applies; an error during resolution still falls back to Default. The shared family view always uses the household theme. If a stored slug is not in the registry, or resolution raises, fall back to Default and log a warning; a bad row never blanks the kiosk.
 
 ## Rendering
 
