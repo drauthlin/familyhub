@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}My theme · {{ household_name }}{% endblock %}
+{% block head %}
+  <script src="{% static 'js/night.js' %}" defer></script>
+  <script src="{% static 'js/idle.js' %}" defer></script>
+{% endblock %}
+{% block body_class %}kiosk person{% if profile.is_kid %} is-kid{% endif %}{% if is_night %} is-night{% endif %}{% endblock %}
+{% block body_attrs %}style="--who: {{ profile.color }}" data-tz="{{ time_zone }}" data-night-start="{{ night_start }}" data-night-end="{{ night_end }}" data-wake-seconds="{{ wake_seconds }}" data-idle-seconds="{{ idle_seconds }}" data-idle-url="{% url 'kiosk:family' %}"{% endblock %}
+
+{% block body %}
+<main class="parent-view">
+  <header class="week-bar">
+    <a class="nav-button" href="{% url 'kiosk:person' %}">← Back</a>
+    <h1 class="week-title">🎨 My theme <span class="week-range">{{ profile.avatar }} {{ profile.display_name }}</span></h1>
+  </header>
+  {% for message in messages %}<p class="toast{% if message.level_tag == 'error' %} is-error{% endif %}" role="status">{{ message }}</p>{% endfor %}
+  <section class="parent-panel">
+    {% if profile.theme_locked %}
+      <p class="panel-note">🔒 Locked by a parent. Your screen uses the house theme: <strong>{{ house.theme.name }}</strong>.</p>
+    {% else %}
+      <p class="panel-note">Pick a look for your own screen. The front-door screen keeps the house theme ({{ house.theme.name }}).</p>
+      <form method="post" class="admin-form theme-form">
+        {% csrf_token %}
+        <ul class="admin-list">
+          <li class="admin-row">
+            <label class="theme-choice">
+              <input type="radio" name="theme" value=""{% if not chosen %} checked{% endif %}>
+              <span class="theme-swatch" aria-hidden="true">{% for color in house.theme.swatch %}<i style="background: {{ color }}"></i>{% endfor %}</span>
+              <span class="admin-main">
+                <span class="admin-title">Same as the house</span>
+                <span class="admin-meta">{{ house.theme.name }}</span>
+              </span>
+            </label>
+          </li>
+          {% for t in choices %}
+            <li class="admin-row">
+              <label class="theme-choice">
+                <input type="radio" name="theme" value="{{ t.slug }}"{% if t.slug == chosen %} checked{% endif %}>
+                <span class="theme-swatch" aria-hidden="true">{% for color in t.swatch %}<i style="background: {{ color }}"></i>{% endfor %}</span>
+                <span class="admin-main">
+                  <span class="admin-title">{{ t.name }}{% if t.motif %} <span aria-hidden="true">{{ t.motif }}</span>{% endif %}</span>
+                  <span class="admin-meta">{{ t.get_kind_label }}</span>
+                </span>
+              </label>
+            </li>
+          {% endfor %}
+        </ul>
+        <div class="form-actions">
+          <button type="submit" class="done-button">Use this theme</button>
+        </div>
+      </form>
+    {% endif %}
+  </section>
+</main>
+<div class="night-overlay" data-night-overlay aria-hidden="true"></div>
+{% endblock %}
