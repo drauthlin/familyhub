@@ -56,6 +56,10 @@ class Theme:
         """(background, panel, accent) for the little preview in the admin."""
         return (self.bg, self.panel, self.accent) if self.bg else DEFAULT_SWATCH
 
+    @property
+    def get_kind_label(self) -> str:
+        return {"default": "Today's look", "season": "Season", "holiday": "Holiday"}[self.kind]
+
 
 def _build() -> dict[str, Theme]:
     themes = [

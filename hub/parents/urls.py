@@ -16,5 +16,6 @@ urlpatterns = [
     path("points", views.points, name="points"),
     path("screens", views.screens, name="screens"),
     path("screens/<int:device_id>/revoke", views.revoke_screen, name="revoke_screen"),
+    path("themes", views.themes, name="themes"),
     path("activity", views.activity, name="activity"),
 ]

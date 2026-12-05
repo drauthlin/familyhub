@@ -1100,3 +1100,18 @@ body:has(> .pager) {
   letter-spacing: 6px;
   vertical-align: middle;
 }
+
+.theme-choice { display: flex; align-items: center; gap: 20px; flex: 1; min-height: 72px; cursor: pointer; }
+.theme-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.theme-choice:has(input:checked) { outline: 4px solid var(--accent); outline-offset: 6px; border-radius: 14px; }
+.theme-swatch {
+  display: flex;
+  flex: none;
+  width: 120px;
+  height: 56px;
+  overflow: hidden;
+  border: 2px solid var(--panel-edge);
+  border-radius: 12px;
+}
+.theme-swatch i { flex: 1; }
+.theme-form .field-label { margin: 24px 0 12px; }

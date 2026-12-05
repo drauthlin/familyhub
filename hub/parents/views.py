@@ -29,14 +29,25 @@ from hub.parents.access import (
     fresh_auth_required,
     parent_required,
 )
-from hub.parents.forms import ADJUST_CHOICES, ICONS, ChoreForm, PinForm, PointsForm
+from hub.parents.forms import (
+    ADJUST_CHOICES,
+    ICONS,
+    THEME_DURATIONS,
+    ChoreForm,
+    PinForm,
+    PointsForm,
+    ThemeForm,
+)
 from hub.profiles.models import Profile
+from hub.themes import registry, resolver
+from hub.themes.models import ThemeOverride
 
 SECTIONS = [
     ("chores", "🧹 Chores"),
     ("people", "👪 People & PINs"),
     ("points", "⭐ Points"),
     ("screens", "🖥️ Screens"),
+    ("themes", "🎨 Themes"),
     ("activity", "📜 Activity"),
 ]
 
@@ -273,6 +284,77 @@ def revoke_screen(request, device_id: int):
     )
     messages.success(request, f"Removed “{device.name}”")
     return redirect("parents:screens")
+
+
+# --- Themes ---------------------------------------------------------------------------
+
+
+@require_http_methods(["GET", "POST"])
+@parent_required
+def themes(request):
+    """What the screens are showing, plus a manual override and a short preview."""
+    if request.method == "POST":
+        return _themes_post(request)
+    today = clock.local_now().date()
+    return _page(
+        request,
+        "parents/themes.html",
+        "themes",
+        resolved=resolver.active_theme(today),
+        override=ThemeOverride.current(),
+        themes=list(registry.THEMES.values()),
+        durations=THEME_DURATIONS,
+    )
+
+
+def _themes_post(request):
+    action = request.POST.get("action", "")
+    if action == "clear":
+        row = ThemeOverride.current()
+        if row is not None:
+            ThemeOverride.clear()
+            name = getattr(registry.get(row.slug), "name", row.slug)
+            audit.record(
+                "theme.override_clear",
+                f"Cleared the theme override (was {name})",
+                source=audit_source(request),
+                actor=request.parent,
+                target=row,
+                request=request,
+            )
+            messages.success(request, "Back to the automatic theme")
+        return redirect("parents:themes")
+
+    form = ThemeForm(request.POST)
+    wants_days = action == "use"
+    if (
+        action not in ("use", "preview")
+        or not form.is_valid()
+        or (wants_days and "duration" not in request.POST)
+    ):
+        messages.error(request, "Pick a theme, and for how long.")
+        return redirect("parents:themes")
+    theme = registry.THEMES[form.cleaned_data["theme"]]
+
+    if action == "preview":
+        resolver.set_preview(request, theme.slug)
+        return redirect("parents:themes")
+
+    today = clock.local_now().date()
+    last_day = form.last_day(today)
+    row = ThemeOverride.set(theme.slug, last_day, by=request.parent.display_name)
+    until = f" until {last_day:%b} {last_day.day}" if last_day else ""
+    audit.record(
+        "theme.override",
+        f"Set the household theme to {theme.name}{until}",
+        source=audit_source(request),
+        actor=request.parent,
+        target=row,
+        metadata={"slug": theme.slug, "ends_on": last_day.isoformat() if last_day else None},
+        request=request,
+    )
+    messages.success(request, f"Showing {theme.name}{until}")
+    return redirect("parents:themes")
 
 
 # --- Activity (audit log, read-only) -------------------------------------------------
