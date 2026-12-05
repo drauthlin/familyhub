@@ -18,7 +18,6 @@ from hub.kiosk.access import (
     DEVICE_COOKIE,
     DEVICE_COOKIE_MAX_AGE,
     current_profile,
-    end_session,
     idle_limit_seconds,
     kiosk_device_required,
     start_session,
@@ -29,7 +28,6 @@ from hub.kiosk.events import EventForm
 from hub.kiosk.models import KioskDevice
 from hub.kiosk.weather import build_weather_tile
 from hub.kiosk.week import build_week, clamp_offset, week_start_for
-from hub.lists.models import Note
 from hub.live.bus import publish_on_commit
 from hub.profiles.models import Profile
 from hub.profiles.pins import verify_pin
@@ -49,25 +47,6 @@ def _agenda_context(now) -> dict:
 
 def _weather_context() -> dict:
     return {"weather": build_weather_tile(get_adapter(), settings.HA_WEATHER_ENTITY)}
-
-
-# --- Family view ---------------------------------------------------------------
-
-
-@require_GET
-@kiosk_device_required
-def family_view(request):
-    end_session(request)  # the family view is always the shared screen
-    now = clock.local_now()
-    context = {
-        **base_context(),
-        **screen_context(now),
-        **_agenda_context(now),
-        **_weather_context(),
-        "profiles": _with_balances(Profile.objects.filter(is_active=True)),
-        "preview_notes": Note.objects.preview(now.date()),
-    }
-    return render(request, "kiosk/family.html", context)
 
 
 @require_GET

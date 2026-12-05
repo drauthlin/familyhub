@@ -76,3 +76,54 @@ def test_panels_need_an_enrolled_screen(client, settings, name):
 
 def test_panel_endpoint_is_get_only(kiosk_client):
     assert kiosk_client.post("/kiosk/panel/week").status_code == 405
+
+
+# --- The shell at / -------------------------------------------------------------
+
+
+def test_shell_has_four_tabs_that_are_plain_links(kiosk_client):
+    html = kiosk_client.get("/").content.decode()
+    for name, href in [
+        ("home", "/"),
+        ("week", "/week"),
+        ("shopping", "/lists/shopping"),
+        ("notes", "/lists/notes"),
+    ]:
+        assert f'href="{href}" data-pager-tab="{name}"' in html
+
+
+def test_home_is_inline_and_the_other_panels_load_lazily(kiosk_client):
+    html = kiosk_client.get("/").content.decode()
+    assert html.count('data-panel="home"') == 1
+    assert "Camp Quest board call" in html  # Home's agenda is rendered inline
+    assert "Milk (2 gal)" not in html  # Shopping loads lazily
+    for name in ("week", "shopping", "notes"):
+        assert f'hx-get="/kiosk/panel/{name}"' in html
+    assert html.count('hx-trigger="load, retry"') == 3
+    assert html.count("data-slot") == 3
+
+
+def test_shell_keeps_one_modal_one_night_overlay_and_the_pager_script(kiosk_client):
+    html = kiosk_client.get("/").content.decode()
+    assert html.count('id="modal"') == 1
+    assert html.count("data-night-overlay") == 1
+    assert "js/pager.js" in html and "js/night.js" in html and "js/pin.js" in html
+
+
+def test_shell_carries_idle_and_night_settings(kiosk_client):
+    html = kiosk_client.get("/").content.decode()
+    assert 'data-idle-seconds="300"' in html
+    assert 'data-tz="America/New_York"' in html
+    assert "data-night-start=" in html
+
+
+def test_shell_ends_a_person_session(kiosk_client):
+    kiosk_client.post("/kiosk/pin/scott", {"pin": "1234"})
+    assert kiosk_client.get("/me").status_code == 200
+    kiosk_client.get("/")
+    assert kiosk_client.get("/me")["Location"] == "/"
+
+
+def test_shell_needs_an_enrolled_screen(client, settings):
+    settings.KIOSK_REQUIRE_DEVICE = True
+    assert client.get("/").status_code == 403

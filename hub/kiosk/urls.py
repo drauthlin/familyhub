@@ -5,7 +5,7 @@ from hub.kiosk import pager, views
 app_name = "kiosk"
 
 urlpatterns = [
-    path("", views.family_view, name="family"),
+    path("", pager.pager_view, name="family"),
     path("me", views.person_view, name="person"),
     path("me/event", views.add_event_view, name="add_event"),
     path("week", views.week_view, name="week"),
