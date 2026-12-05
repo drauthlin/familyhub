@@ -1,6 +1,6 @@
 # ADR 0005: Parent login on phones and laptops
 
-- Status: **Proposed** (needs Scott's approval for new dependencies)
+- Status: **Accepted** (Scott approved passkeys + TOTP backup and the dependencies, 2026-12-05)
 - Date: 2026-12-05
 
 ## Context

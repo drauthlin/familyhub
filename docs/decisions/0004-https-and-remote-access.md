@@ -1,6 +1,6 @@
 # ADR 0004: HTTPS, phones and remote access
 
-- Status: **Proposed** (Scott picks the options marked "decision" before anything is added)
+- Status: **Accepted** (Scott chose A1 and B1, 2026-12-05). The domain and DNS provider are still to be named.
 - Date: 2026-12-05
 
 ## Context
