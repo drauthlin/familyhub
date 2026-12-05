@@ -8,5 +8,6 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("lists/", include("hub.lists.urls")),
     path("chores/", include("hub.chores.urls")),
+    path("parent/", include("hub.parents.urls")),
     path("", include("hub.kiosk.urls")),
 ]

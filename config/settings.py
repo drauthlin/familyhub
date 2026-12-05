@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "hub.kiosk",
     "hub.lists",
     "hub.chores",
+    "hub.parents",
     "hub.profiles",
     "hub.audit",
 ]

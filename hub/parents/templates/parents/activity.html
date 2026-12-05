@@ -1,0 +1,14 @@
+{% extends "parents/base.html" %}
+{% block panel %}
+<p class="panel-note">The last 60 entries of the audit log: who did what, and when. It can't be edited.</p>
+<ul class="admin-list compact">
+  {% for e in entries %}
+    <li class="admin-row">
+      <span class="admin-main">
+        <span class="admin-title">{{ e.summary }}</span>
+        <span class="admin-meta">{{ e.actor_label }} · {{ e.occurred_at|date:"D M j, g:i A" }} · {{ e.get_source_display }} · <code>{{ e.action }}</code></span>
+      </span>
+    </li>
+  {% empty %}<li class="agenda-empty">Nothing yet.</li>{% endfor %}
+</ul>
+{% endblock %}

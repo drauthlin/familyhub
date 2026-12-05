@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Parent tools · {{ household_name }}{% endblock %}
+{% block head %}
+  <script src="{% static 'js/night.js' %}" defer></script>
+  <script src="{% static 'js/idle.js' %}" defer></script>
+{% endblock %}
+{% block body_class %}kiosk{% if is_night %} is-night{% endif %}{% endblock %}
+{% block body_attrs %}style="--who: {{ profile.color }}" data-tz="{{ time_zone }}" data-night-start="{{ night_start }}" data-night-end="{{ night_end }}" data-wake-seconds="{{ wake_seconds }}" data-idle-seconds="{{ idle_seconds }}" data-idle-url="{% url 'kiosk:family' %}"{% endblock %}
+
+{% block body %}
+<main class="parent-view">
+  <header class="week-bar">
+    <a class="nav-button" href="{% url 'kiosk:person' %}">← Back</a>
+    <h1 class="week-title">⚙️ Parent tools <span class="week-range">{{ profile.avatar }} {{ profile.display_name }}</span></h1>
+  </header>
+  <nav class="parent-tabs" aria-label="Parent tools">
+    {% for key, label in sections %}
+      <a class="tab{% if key == section %} is-on{% endif %}" href="{% url 'parents:'|add:key %}"{% if key == section %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  {% for message in messages %}<p class="toast{% if message.level_tag == 'error' %} is-error{% endif %}" role="status">{{ message }}</p>{% endfor %}
+  <section class="parent-panel">
+    {% block panel %}{% endblock %}
+  </section>
+</main>
+<div class="night-overlay" data-night-overlay aria-hidden="true"></div>
+{% endblock %}

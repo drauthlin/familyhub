@@ -83,7 +83,8 @@ class Chore(models.Model):
 
     def clean(self):
         if self.recurrence == self.Recurrence.WEEKLY and not self.weekdays:
-            raise ValidationError({"weekdays": "Pick at least one weekday."})
+            # Not tied to the field: forms show weekdays as day checkboxes.
+            raise ValidationError("Pick at least one weekday.")
         if self.ends_on and self.ends_on < self.starts_on:
             raise ValidationError({"ends_on": "The end date is before the start date."})
 

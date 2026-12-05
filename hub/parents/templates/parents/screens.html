@@ -1,0 +1,18 @@
+{% extends "parents/base.html" %}
+{% block panel %}
+<p class="panel-note">Screens that can show the kiosk and take PINs. {% if not require_device %}Screen checks are off in this setup (development).{% endif %} To add a screen, sign in to <code>/kiosk/enroll</code> on it with a staff account.</p>
+<ul class="admin-list">
+  {% for d in devices %}
+    <li class="admin-row{% if not d.is_active %} is-paused{% endif %}">
+      <span class="chore-icon" aria-hidden="true">🖥️</span>
+      <span class="admin-main">
+        <span class="admin-title">{{ d.name }}{% if this_device and d.pk == this_device.pk %} <em>(this screen)</em>{% endif %}{% if not d.is_active %} <em>(removed)</em>{% endif %}</span>
+        <span class="admin-meta">Added {{ d.created_at|date:"M j, Y" }} by {{ d.enrolled_by }}{% if d.last_seen_at %} · last seen {{ d.last_seen_at|date:"D M j, g:i A" }}{% endif %}</span>
+      </span>
+      {% if d.is_active and not this_device or d.is_active and d.pk != this_device.pk %}
+        <form method="post" action="{% url 'parents:revoke_screen' d.pk %}">{% csrf_token %}<button type="submit" class="nav-button">Remove</button></form>
+      {% endif %}
+    </li>
+  {% empty %}<li class="agenda-empty">No screens enrolled yet.</li>{% endfor %}
+</ul>
+{% endblock %}

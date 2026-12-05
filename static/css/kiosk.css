@@ -930,3 +930,74 @@ button { font: inherit; color: inherit; }
   font-size: 28px;
 }
 .person-label { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+
+/* --- Parent tools -------------------------------------------------------------- */
+.parent-view {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 20px;
+  width: 100vw;
+  height: 100vh;
+  max-width: 1920px;
+  max-height: 1080px;
+  margin: 0 auto;
+  padding: 28px 40px;
+}
+.parent-tabs { display: flex; gap: 14px; }
+.tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 72px;
+  padding: 0 28px;
+  border-radius: 18px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 28px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.tab.is-on { background: var(--who); color: #fff; }
+.parent-panel {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 28px 32px;
+  background: var(--panel);
+  border-radius: var(--radius);
+}
+.panel-head { display: flex; align-items: center; gap: 24px; margin-bottom: 20px; }
+.panel-note { flex: 1; margin: 0 0 18px; font-size: 26px; color: var(--muted); }
+.panel-head .panel-note { margin: 0; }
+.admin-list { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.admin-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 96px;
+  padding: 12px 22px;
+  border-radius: 16px;
+  border-left: 12px solid var(--who, var(--panel-edge));
+  background: var(--bg);
+}
+.admin-list.compact .admin-row { min-height: 64px; }
+.admin-row.is-paused { opacity: 0.5; }
+.admin-main { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.admin-title { font-size: 32px; font-weight: 700; }
+.admin-meta { font-size: 22px; color: var(--muted); }
+.is-warn { color: var(--warn); }
+.admin-form { border-left-color: var(--who); }
+.radio-chip input[type=checkbox] { position: absolute; opacity: 0; pointer-events: none; }
+.radio-chip:has(input[type=checkbox]:checked) { border-color: var(--who); background: var(--who); color: #fff; }
+.icon-chip { font-size: 40px; padding: 0 18px; }
+.day-chip { min-width: 96px; justify-content: center; }
+.points-recent-title { margin-top: 32px; }
+.toast.is-error { background: #7c2d12; }
+.pin-set-form input[type=password] {
+  min-height: 80px;
+  padding: 0 20px;
+  border: 2px solid var(--panel-edge);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 40px;
+  letter-spacing: 16px;
+}

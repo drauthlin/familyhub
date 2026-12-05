@@ -1,0 +1,38 @@
+{% extends "parents/base.html" %}
+{% block panel %}
+<form class="event-form admin-form" method="post">
+  {% csrf_token %}
+  <div class="field field-wide">
+    <span class="field-label">Who?</span>
+    <div class="chip-row">
+      {% for k in kids %}
+        <label class="chip radio-chip" style="--who: {{ k.color }}"><input type="radio" name="kid" value="{{ k.slug }}"{% if k.slug == form.kid.value %} checked{% endif %}><span>{{ k.avatar }} {{ k.display_name }} · ⭐ {{ k.points_balance }}</span></label>
+      {% endfor %}
+    </div>
+    {% for e in form.kid.errors %}<p class="field-error">Pick a kid.</p>{% endfor %}
+  </div>
+  <div class="field">
+    <span class="field-label">How many?</span>
+    <div class="chip-row">
+      {% for value, label in adjust_choices %}
+        <label class="chip radio-chip"><input type="radio" name="delta" value="{{ value }}"{% if value|stringformat:'s' == form.delta.value|stringformat:'s' %} checked{% endif %}><span>{{ label }}</span></label>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="field">
+    <label for="id_note">Why?</label>
+    <input type="text" name="note" id="id_note" maxlength="120" value="{{ form.note.value|default:'' }}" placeholder="Helped with groceries" autocomplete="off">
+    {% for e in form.note.errors %}<p class="field-error">Say why, so everyone knows.</p>{% endfor %}
+  </div>
+  <div class="form-actions"><button type="submit" class="done-button">Save</button></div>
+</form>
+<h2 class="panel-title points-recent-title">Recent points</h2>
+<ul class="admin-list compact">
+  {% for t in recent %}
+    <li class="admin-row" style="--who: {{ t.profile.color }}">
+      <span class="admin-main"><span class="admin-title">{{ t.profile.display_name }} {{ t.delta|stringformat:'+d' }}</span>
+      <span class="admin-meta">{{ t.get_reason_display }}{% if t.note %} · {{ t.note }}{% endif %}{% if t.created_by %} · by {{ t.created_by.display_name }}{% endif %} · {{ t.created_at|date:"D M j, g:i A" }}</span></span>
+    </li>
+  {% empty %}<li class="agenda-empty">No points yet.</li>{% endfor %}
+</ul>
+{% endblock %}
