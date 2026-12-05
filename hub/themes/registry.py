@@ -57,6 +57,11 @@ class Theme:
         return (self.bg, self.panel, self.accent) if self.bg else DEFAULT_SWATCH
 
     @property
+    def kid_ok(self) -> bool:
+        """Kids pick from Default and the four seasons; holiday themes are for parents."""
+        return self.kind in ("default", "season")
+
+    @property
     def get_kind_label(self) -> str:
         return {"default": "Today's look", "season": "Season", "holiday": "Holiday"}[self.kind]
 
@@ -210,3 +215,8 @@ DEFAULT: Theme = THEMES["default"]
 
 def get(slug: str) -> Theme | None:
     return THEMES.get(slug)
+
+
+def choices_for(profile) -> list[Theme]:
+    """The themes this person may pick, in registry order."""
+    return [t for t in THEMES.values() if t.kid_ok or not profile.is_kid]

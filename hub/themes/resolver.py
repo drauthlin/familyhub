@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from hub.core import clock
+from hub.kiosk.access import current_profile
 from hub.themes import calendar, registry
 from hub.themes.models import ThemeOverride
 from hub.themes.registry import Theme
@@ -22,7 +23,7 @@ PREVIEW_SECONDS = 30
 class Resolved:
     theme: Theme
     reason: str
-    source: str  # "override" | "holiday" | "season" | "preview" | "default"
+    source: str  # "override" | "holiday" | "season" | "person" | "preview" | "default"
     preview_seconds: int = 0
 
 
@@ -46,9 +47,22 @@ def _resolve(today: date) -> Resolved:
     return Resolved(theme, f"Season: {theme.name}", "season")
 
 
-def active_theme(today: date) -> Resolved:
-    """The household theme for `today`. Never raises: any error means the Default look."""
+def personal_theme(profile) -> Theme | None:
+    """The theme this person chose, if they may still use it (None means follow the house)."""
+    if profile is None or not profile.theme or profile.theme_locked:
+        return None
+    theme = registry.get(profile.theme)
+    if theme is None or (profile.is_kid and not theme.kid_ok):
+        return None
+    return theme
+
+
+def active_theme(today: date, profile=None) -> Resolved:
+    """The theme for `today`, for this person if given. Never raises: errors mean Default."""
     try:
+        personal = personal_theme(profile)
+        if personal is not None:
+            return Resolved(personal, "Your own theme", "person")
         return _resolve(today)
     except Exception:
         log.warning("Theme resolution failed; using the Default theme", exc_info=True)
@@ -79,8 +93,22 @@ def _preview(request) -> Resolved | None:
     return Resolved(theme, "Preview (goes back shortly)", "preview", math.ceil(remaining))
 
 
+def _open_profile(request):
+    """Whoever's view is open on this screen, without keeping an idle session alive."""
+    try:
+        if getattr(request, "session", None) is None:
+            return None
+        return current_profile(request, touch=False)
+    except Exception:
+        log.warning(
+            "Could not look up the open person view; using the household theme", exc_info=True
+        )
+        return None
+
+
 def for_request(request) -> Resolved:
-    """What this browser should show now: a live preview first, else the household theme."""
+    """What this browser should show now: a live preview, else the open person's theme,
+    else the household theme."""
     try:
         if getattr(request, "session", None) is not None:
             preview = _preview(request)
@@ -88,4 +116,4 @@ def for_request(request) -> Resolved:
                 return preview
     except Exception:
         log.warning("Theme preview failed; ignoring it", exc_info=True)
-    return active_theme(clock.local_now().date())
+    return active_theme(clock.local_now().date(), _open_profile(request))
