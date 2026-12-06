@@ -584,6 +584,7 @@ button { font: inherit; color: inherit; }
 .field-wide { grid-column: 1 / -1; }
 .field > label, .field-label { font-size: 30px; font-weight: 700; }
 .field-hint { font-size: 24px; font-weight: 400; color: var(--muted); }
+.birthday-selects { display: flex; gap: 16px; flex-wrap: wrap; }
 .field-error { margin: 0; font-size: 26px; color: var(--warn); }
 
 .event-form input[type=text],

@@ -231,10 +231,10 @@ def set_birthday(request, slug: str):
     target = get_object_or_404(Profile, slug=slug, is_active=True)
     form = BirthdayForm(
         request.POST or None,
-        initial={"birthday": target.birthday, "show_birthday": target.show_birthday},
+        initial={"show_birthday": target.show_birthday},
     )
     if request.method == "POST" and form.is_valid():
-        birthday = form.cleaned_data["birthday"]
+        birthday = form.birthday
         show = form.cleaned_data["show_birthday"]
         if (birthday, show) != (target.birthday, target.show_birthday):
             with transaction.atomic():
@@ -260,10 +260,12 @@ def set_birthday(request, slug: str):
         messages.success(request, f"Saved {target.display_name}'s birthday settings")
         return redirect("parents:people")
     if form.is_bound:
-        birthday_text = form.data.get("birthday", "")
+        month_value = form.data.get("birth_month", "")
+        day_value = form.data.get("birth_day", "")
         show_checked = "show_birthday" in form.data
-    else:
-        birthday_text = target.birthday.isoformat() if target.birthday else ""
+    else:  # only the month and day are ever read back out of the stored date
+        month_value = str(target.birthday.month) if target.birthday else ""
+        day_value = str(target.birthday.day) if target.birthday else ""
         show_checked = target.show_birthday
     return _page(
         request,
@@ -271,7 +273,10 @@ def set_birthday(request, slug: str):
         "people",
         form=form,
         target=target,
-        birthday_text=birthday_text,
+        months=[(str(n), name) for n, name in BirthdayForm.MONTHS],
+        days=[str(d) for d in BirthdayForm.DAYS],
+        month_value=month_value,
+        day_value=day_value,
         show_checked=show_checked,
     )
 
