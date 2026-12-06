@@ -18,15 +18,11 @@ To use the real Home Assistant, follow [docs/ha-setup.md](docs/ha-setup.md) and 
 
 On start the app creates any missing household profiles from `hub/integrations/fixtures/people.json`; it never overwrites changes made in the admin. In mock mode every profile without a PIN gets the dev PIN `1234`. Tap a person on the family view and enter their PIN to open their view; kids return to the family view after 2 minutes idle, parents after 5. Five wrong PINs lock that person for 5 minutes. See [ADR 0002](docs/decisions/0002-kiosk-trust-and-pins.md).
 
-Parents manage chores, PINs, points and kiosk screens from **⚙️ Parent tools** on their person view (after their PIN). The Django admin at `/admin/` is still there for anything else. Create the first parent login once:
-
-```sh
-docker compose run --rm web python manage.py createsuperuser
-```
+Parents manage chores, PINs, points and kiosk screens from **⚙️ Parent tools**, on their person view after their PIN, or from a phone or laptop after signing in. The Django admin at `/admin/` is still there for anything else. Create each parent's sign-in once with `docker compose exec web python manage.py parent_login scott` (and `kathleen`); see "Parent sign-in on phones and laptops" below. `createsuperuser` is not needed: the admin and screen enrollment both require a staff account with a passkey or authenticator app, and `parent_login` makes Scott (the admin profile) staff.
 
 Security-relevant events (PIN lockouts, screen enrollment and revocation, profile and PIN changes) are written to an append-only audit log, readable in the admin under Audit logs.
 
-With `DJANGO_DEBUG=0` (production), kiosk pages only work on an enrolled screen. On the kiosk, sign in at `/admin/`, open `/kiosk/enroll`, name the screen and enroll it; you can then sign out. Revoke screens in the admin under Kiosk devices.
+With `DJANGO_DEBUG=0` (production), kiosk pages only work on an enrolled screen. On the kiosk, tap "Parent: set up this screen" (or open `/kiosk/enroll`), sign in as Scott with the password plus authenticator code (a staff account with a second factor is required), name the screen and enroll it, then sign out. Revoke screens under **Parent tools → Screens**. Full steps: [docs/go-live.md](docs/go-live.md), section 5.
 
 ## Parent sign-in on phones and laptops
 
@@ -65,6 +61,10 @@ Themes: the kiosk switches look by season and holiday by itself. A parent can ov
 Add the Mac mini's hostname or IP to `DJANGO_ALLOWED_HOSTS` in `.env`.
 
 Night mode dims the screen from `KIOSK_NIGHT_START` to `KIOSK_NIGHT_END` (default 21:00 to 06:00). The first touch at night only wakes the screen; it stays bright for `KIOSK_WAKE_SECONDS` (default 60) after the last touch. Weather comes from the HA entity in `HA_WEATHER_ENTITY` (default `weather.home`) and refreshes every 10 minutes. For HTTPS on `https://hub.hladkygrant.com` (Caddy, Let's Encrypt via Cloudflare DNS), the installable phone app and access over UniFi Teleport, follow [docs/remote-access.md](docs/remote-access.md). Without it, the app listens on port 8000 over plain HTTP, which is fine for development.
+
+### Going live
+
+Taking this from the MacBook to the Mac mini and the front-door screen (host setup, HTTPS, live Home Assistant, the kiosk computer, a touch acceptance test, backups and restore, updating) is one checklist: [docs/go-live.md](docs/go-live.md). Back up the database with `scripts/backup-db.sh`.
 
 ### Live updates
 
