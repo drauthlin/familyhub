@@ -178,5 +178,5 @@ def test_the_theme_css_has_focus_outlines_and_a_sticky_submit_row():
     assert "outline: 4px solid var(--accent)" in focus
     assert re.search(r"\.theme-choice \{ position: relative;", css)
     sticky = css.split(".theme-form .form-actions {", 1)[1].split("}", 1)[0]
-    for part in ("position: sticky", "bottom: 0", "var(--panel)", "var(--panel-edge)"):
+    for part in ("position: sticky", "bottom: -28px", "var(--panel)", "var(--panel-edge)"):
         assert part in sticky, part

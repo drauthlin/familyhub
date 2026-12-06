@@ -1133,10 +1133,10 @@ body:has(> .pager) {
 /* The submit row stays reachable on a long theme list. */
 .theme-form .form-actions {
   position: sticky;
-  bottom: 0;
+  bottom: -28px;
   z-index: 1;
-  margin-top: 24px;
-  padding: 16px 0;
+  margin: 24px 0 -28px; /* flush with the bottom edge of the panel's 28px padding */
+  padding: 16px 0 44px;
   background: var(--panel);
   border-top: 2px solid var(--panel-edge);
 }

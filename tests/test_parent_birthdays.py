@@ -110,18 +110,25 @@ def test_saving_the_same_values_is_not_logged_again(client):
 
 
 @pytest.mark.parametrize(
-    ("birthday", "show"),
+    "data",
     [
-        ("", True),  # greeting on, no date
-        ("02-30", False),
-        ("04-31", False),
-        ("06-", False),  # month only
+        {"birth_month": "", "birth_day": "", "show_birthday": "on"},  # greeting on, no date
+        {"birth_month": "", "birth_day": "5"},  # a day with no month
+        {"birth_month": "6", "birth_day": ""},  # a month with no day
+        {"birth_month": "13", "birth_day": "5"},
+        {"birth_month": "6", "birth_day": "0"},
+        {"birth_month": "6", "birth_day": "32"},
+        {"birth_month": "x", "birth_day": "5"},
+        {"birth_month": "6", "birth_day": "x"},
+        {"birth_month": "2", "birth_day": "30"},
+        {"birth_month": "4", "birth_day": "31"},
     ],
 )
-def test_bad_input_changes_nothing(client, birthday, show):
+def test_bad_input_changes_nothing(client, data):
     enter_pin(client, "scott")
-    r = save(client, "brian", birthday, show)
+    r = client.post("/parent/people/brian/birthday", data)
     assert r.status_code == 200  # the form again, with the error
+    assert 'class="field-error"' in r.content.decode()
     brian = person("brian")
     assert (brian.birthday, brian.show_birthday) == (None, False)
     assert not actions("profile.birthday")
@@ -181,8 +188,13 @@ def test_the_audit_entry_has_no_year_month_or_day(client):
 def test_only_the_month_and_day_matter_on_the_screens(client):
     enter_pin(client, "scott")
     save(client, "brian", "12-02", True)
-    html = client.get("/").content.decode()  # the shared screen is always the family view
-    assert "Happy birthday Brian" in html and "2014" not in html
+    year = r"\b(19|20)\d\d\b"
+    people = client.get("/parent/people").content.decode()  # before "/" ends the parent session
+    family = client.get("/").content.decode()  # the shared screen is always the family view
+    assert "Happy birthday Brian" in family
+    assert "birthday greeting on" in people
+    assert not re.search(year, family)
+    assert not re.search(year, people)
 
 
 def test_a_failing_audit_write_rolls_the_birthday_back(client, monkeypatch):
