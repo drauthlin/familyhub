@@ -68,6 +68,19 @@ def test_household_theme_applies_when_no_usable_choice(slug, locked):
     assert (result.theme.slug, result.source) == ("winter", "season")
 
 
+def test_a_lock_left_on_a_parent_is_ignored():
+    kathleen = person("kathleen")
+    pick(kathleen, "halloween", locked=True)  # e.g. a locked kid later made a parent in the admin
+    result = resolver.active_theme(DEC_2, profile=kathleen)
+    assert (result.theme.slug, result.source) == ("halloween", "person")
+
+
+def test_a_lock_still_holds_a_kid_on_the_house_theme():
+    brian = person("brian")
+    pick(brian, "autumn", locked=True)
+    assert resolver.personal_theme(brian) is None
+
+
 def test_parents_may_choose_holiday_themes():
     kathleen = person("kathleen")
     pick(kathleen, "halloween")

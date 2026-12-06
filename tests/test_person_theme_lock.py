@@ -108,3 +108,15 @@ def test_a_bad_lock_value_is_a_400_and_changes_nothing(client, data):
     assert r.status_code == 400
     assert person("brian").theme_locked is True
     assert not actions("profile.theme_lock") and not actions("profile.theme_unlock")
+
+
+def test_a_failing_audit_write_rolls_the_lock_back(client, monkeypatch):
+    enter_pin(client, "scott")
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("audit down")
+
+    monkeypatch.setattr("hub.parents.views.audit.record", boom)
+    with pytest.raises(RuntimeError):
+        client.post("/parent/people/brian/theme-lock", {"locked": "1"})
+    assert person("brian").theme_locked is False

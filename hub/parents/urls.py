@@ -25,5 +25,11 @@ urlpatterns = [
         views.theme_event_delete,
         name="theme_event_delete",
     ),
+    # The same address: GET shows the "Are you sure?" page, POST deletes.
+    path(
+        "themes/events/<int:event_id>/delete",
+        views.theme_event_delete,
+        name="theme_event_confirm_delete",
+    ),
     path("activity", views.activity, name="activity"),
 ]

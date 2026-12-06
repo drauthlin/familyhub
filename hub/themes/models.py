@@ -58,7 +58,7 @@ class ThemeEvent(models.Model):
 
     @property
     def span_label(self) -> str:
-        return calendar.span_label(self.starts_on, self.ends_on)
+        return calendar.span_label(self.starts_on, self.ends_on, with_years=not self.repeats_yearly)
 
     def occurrence_on(self, day: date) -> tuple[date, date] | None:
         return calendar.event_occurrence(day, self.starts_on, self.ends_on, self.repeats_yearly)
@@ -70,4 +70,6 @@ class ThemeEvent(models.Model):
             if self.ends_on < self.starts_on:
                 raise ValidationError({"ends_on": "The last day can't be before the first day."})
             if self.repeats_yearly and (self.ends_on - self.starts_on).days >= 365:
-                raise ValidationError({"ends_on": "A yearly event can last at most 364 days."})
+                raise ValidationError(
+                    {"ends_on": "A yearly event must be shorter than a year (at most 364 days)."}
+                )

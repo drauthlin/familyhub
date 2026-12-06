@@ -113,3 +113,17 @@ def test_every_window_is_a_real_holiday_theme():
         assert window.name == THEMES[window.slug].name
     for slug in ("winter", "spring", "summer", "autumn"):
         assert THEMES[slug].kind == "season"
+
+
+def test_a_one_time_span_across_a_year_end_names_both_years():
+    label = cal.span_label(date(2026, 1, 5), date(2027, 1, 3), with_years=True)
+    assert label == "Jan 5, 2026–Jan 3, 2027"
+
+
+def test_years_are_left_out_unless_the_span_crosses_a_year_end():
+    assert cal.span_label(date(2026, 7, 14), date(2026, 7, 20), with_years=True) == "Jul 14–20"
+    label = cal.span_label(date(2026, 3, 20), date(2026, 5, 2), with_years=True)
+    assert label == "Mar 20–May 2"
+    assert cal.span_label(date(2026, 8, 24), date(2026, 8, 24), with_years=True) == "Aug 24"
+    # yearly events and holiday windows keep the short label
+    assert cal.span_label(date(2026, 12, 28), date(2027, 1, 3)) == "Dec 28–Jan 3"

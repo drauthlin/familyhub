@@ -17,12 +17,14 @@
   </header>
   {% for message in messages %}<p class="toast{% if message.level_tag == 'error' %} is-error{% endif %}" role="status">{{ message }}</p>{% endfor %}
   <section class="parent-panel">
-    {% if profile.theme_locked %}
+    {% if locked %}
       <p class="panel-note">🔒 Locked by a parent. Your screen uses the house theme: <strong>{{ house.theme.name }}</strong>.</p>
     {% else %}
       <p class="panel-note">Pick a look for your own screen. The front-door screen keeps the house theme ({{ house.theme.name }}).</p>
       <form method="post" class="admin-form theme-form">
         {% csrf_token %}
+        <fieldset class="form-group">
+        <legend class="visually-hidden">Your theme</legend>
         <ul class="admin-list">
           <li class="admin-row">
             <label class="theme-choice">
@@ -47,6 +49,7 @@
             </li>
           {% endfor %}
         </ul>
+        </fieldset>
         <div class="form-actions">
           <button type="submit" class="done-button">Use this theme</button>
         </div>

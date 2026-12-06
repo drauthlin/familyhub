@@ -1,5 +1,6 @@
 """Parent Themes page: set, clear and preview an override (M16)."""
 
+import re
 from datetime import date
 
 import pytest
@@ -144,3 +145,38 @@ def test_preview_of_an_unknown_theme_is_ignored(client):
     enter_pin(client, "scott")
     client.post("/parent/themes", {"action": "preview", "theme": "nope"})
     assert "data-theme-preview-seconds" not in client.get("/parent/themes").content.decode()
+
+
+def _boom(*args, **kwargs):
+    raise RuntimeError("audit down")
+
+
+def test_a_failing_audit_write_rolls_back_setting_the_override(client, monkeypatch):
+    enter_pin(client, "scott")
+    monkeypatch.setattr("hub.parents.views.audit.record", _boom)
+    with pytest.raises(RuntimeError):
+        client.post("/parent/themes", {"action": "use", "theme": "easter", "duration": "0"})
+    assert ThemeOverride.current() is None
+
+
+def test_a_failing_audit_write_rolls_back_clearing_the_override(client, monkeypatch):
+    ThemeOverride.set("easter", None, by="Scott")
+    enter_pin(client, "scott")
+    monkeypatch.setattr("hub.parents.views.audit.record", _boom)
+    with pytest.raises(RuntimeError):
+        client.post("/parent/themes", {"action": "clear"})
+    assert ThemeOverride.current().slug == "easter"
+
+
+def test_the_theme_css_has_focus_outlines_and_a_sticky_submit_row():
+    from pathlib import Path
+
+    css = Path("static/css/kiosk.css").read_text()
+    assert ".theme-choice:has(input:focus-visible)" in css
+    assert ".radio-chip:has(input:focus-visible)" in css
+    focus = css.split(".theme-choice:has(input:focus-visible)", 1)[1].split("}", 1)[0]
+    assert "outline: 4px solid var(--accent)" in focus
+    assert re.search(r"\.theme-choice \{ position: relative;", css)
+    sticky = css.split(".theme-form .form-actions {", 1)[1].split("}", 1)[0]
+    for part in ("position: sticky", "bottom: 0", "var(--panel)", "var(--panel-edge)"):
+        assert part in sticky, part
