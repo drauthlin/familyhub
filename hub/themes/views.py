@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
@@ -44,13 +45,14 @@ def person_theme(request):
         "idle_seconds": idle_limit_seconds(profile),
         "choices": choices,
         "chosen": profile.theme if profile.theme in allowed else "",
+        "locked": profile.is_kid and profile.theme_locked,
         "house": resolver.active_theme(now.date()),
     }
     return render(request, "themes/person_theme.html", context)
 
 
 def _save_choice(request, profile, choices) -> None:
-    if profile.theme_locked:
+    if profile.is_kid and profile.theme_locked:  # a lock only applies to kids
         messages.error(request, "A parent has locked your theme.")
         return
     slug = request.POST.get("theme")
@@ -58,21 +60,22 @@ def _save_choice(request, profile, choices) -> None:
         messages.error(request, "Pick one of the themes.")
         return
     if slug != profile.theme:
-        profile.theme = slug
-        profile.save(update_fields=["theme", "updated_at"])
         theme = registry.get(slug)
         summary = (
             f"{profile.display_name} chose the {theme.name} theme"
             if theme
             else f"{profile.display_name} went back to the household theme"
         )
-        audit.record(
-            "profile.theme",
-            summary,
-            source="kiosk",
-            actor=profile,
-            target=profile,
-            metadata={"slug": slug},
-            request=request,
-        )
+        with transaction.atomic():
+            profile.theme = slug
+            profile.save(update_fields=["theme", "updated_at"])
+            audit.record(
+                "profile.theme",
+                summary,
+                source="kiosk",
+                actor=profile,
+                target=profile,
+                metadata={"slug": slug},
+                request=request,
+            )
     messages.success(request, "Saved")

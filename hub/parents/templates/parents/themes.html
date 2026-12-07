@@ -3,6 +3,8 @@
 <p class="panel-note">Showing now: <strong>{{ resolved.theme.name }}{% if resolved.theme.motif %} {{ resolved.theme.motif }}{% endif %}</strong> · {{ resolved.reason }}. Themes switch by themselves for seasons and holidays. Pick one here to use it instead. Screens pick up a change within 10 minutes.</p>
 <form method="post" class="admin-form theme-form">
   {% csrf_token %}
+  <fieldset class="form-group">
+  <legend class="visually-hidden">Household theme</legend>
   <ul class="admin-list">
     {% for t in themes %}
       <li class="admin-row">
@@ -17,12 +19,15 @@
       </li>
     {% endfor %}
   </ul>
-  <p class="field-label">How long?</p>
-  <div class="chip-row">
-    {% for value, label in durations %}
-      <label class="chip radio-chip"><input type="radio" name="duration" value="{{ value }}"{% if forloop.first %} checked{% endif %}><span>{{ label }}</span></label>
-    {% endfor %}
-  </div>
+  </fieldset>
+  <fieldset class="form-group">
+    <legend class="field-label">How long?</legend>
+    <div class="chip-row">
+      {% for value, label in durations %}
+        <label class="chip radio-chip"><input type="radio" name="duration" value="{{ value }}"{% if forloop.first %} checked{% endif %}><span>{{ label }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
   <div class="form-actions">
     {% if override %}<button type="submit" name="action" value="clear" class="nav-button">Back to automatic</button>{% endif %}
     <button type="submit" name="action" value="preview" class="nav-button">👀 Preview for 30 seconds</button>
@@ -31,20 +36,24 @@
 </form>
 <h2 class="panel-title events-title">Events</h2>
 <p class="panel-note">Give the screens their own look for a few days, like the first day of school or Camp Quest week. Birthdays come first, then events, then holidays. A manual theme above still wins over all of them.</p>
-{% if events %}
+{% if current_events %}
   <ul class="admin-list compact">
-    {% for e in events %}
-      <li class="admin-row">
-        <span class="admin-main">
-          <span class="admin-title">{{ e.name }}</span>
-          <span class="admin-meta">{{ e.span_label }}{% if e.repeats_yearly %} · every year{% else %} · {{ e.starts_on|date:"Y" }}{% endif %} · {{ e.theme.name|default:e.slug }} theme</span>
-        </span>
-        <form method="post" action="{% url 'parents:theme_event_delete' e.pk %}">{% csrf_token %}<button type="submit" class="nav-button" aria-label="Delete {{ e.name }}"><span aria-hidden="true">🗑️</span> Delete</button></form>
-      </li>
+    {% for e in current_events %}
+      {% include "parents/_event_row.html" %}
     {% endfor %}
   </ul>
 {% else %}
-  <p class="panel-note">No events yet.</p>
+  <p class="panel-note">{% if past_events %}No current events.{% else %}No events yet.{% endif %}</p>
+{% endif %}
+{% if past_events %}
+  <details class="past-events">
+    <summary>Past events ({{ past_events|length }})</summary>
+    <ul class="admin-list compact">
+      {% for e in past_events %}
+        {% include "parents/_event_row.html" %}
+      {% endfor %}
+    </ul>
+  </details>
 {% endif %}
 <form method="post" action="{% url 'parents:theme_event_add' %}" class="event-form admin-form">
   {% csrf_token %}
@@ -65,15 +74,15 @@
     <input type="date" name="ends_on" id="id_event_ends_on" value="{% if event_form.is_bound %}{{ event_form.data.ends_on }}{% else %}{{ event_form.initial.ends_on|date:'Y-m-d' }}{% endif %}">
     {% for e in event_form.ends_on.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
   </div>
-  <div class="field field-wide">
-    <span class="field-label">Theme</span>
+  <fieldset class="field field-wide form-group">
+    <legend class="field-label">Theme</legend>
     <div class="chip-row">
       {% for t in themes %}
         <label class="chip radio-chip"><input type="radio" name="slug" value="{{ t.slug }}"{% if t.slug == event_form.slug.value %} checked{% endif %}><span>{{ t.name }}{% if t.motif %} <span aria-hidden="true">{{ t.motif }}</span>{% endif %}</span></label>
       {% endfor %}
     </div>
     {% for e in event_form.slug.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
-  </div>
+  </fieldset>
   <div class="field field-wide">
     <label class="toggle"><input type="checkbox" name="repeats_yearly"{% if not event_form.is_bound or event_form.data.repeats_yearly %} checked{% endif %}> <span>Every year</span></label>
   </div>

@@ -1,0 +1,12 @@
+{% extends "parents/base.html" %}
+{% block panel %}
+<div>
+  <h2 class="panel-title">Delete {{ event.name }}?</h2>
+  <p class="panel-note">{{ event.span_label }}{% if event.repeats_yearly %} · every year{% else %} · {{ event.starts_on|date:"Y" }}{% endif %} · {{ event.theme.name|default:event.slug }} theme. This cannot be undone.</p>
+  <form method="post" action="{% url 'parents:theme_event_confirm_delete' event.pk %}" class="form-actions">
+    {% csrf_token %}
+    <a class="nav-button" href="{% url 'parents:themes' %}">Cancel</a>
+    <button type="submit" class="done-button">Yes, delete it</button>
+  </form>
+</div>
+{% endblock %}

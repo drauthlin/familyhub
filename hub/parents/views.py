@@ -209,16 +209,17 @@ def theme_lock(request, slug: str):
         return HttpResponseBadRequest("locked must be 0 or 1")
     locked = value == "1"
     if target.theme_locked != locked:
-        target.theme_locked = locked
-        target.save(update_fields=["theme_locked", "updated_at"])
-        audit.record(
-            "profile.theme_lock" if locked else "profile.theme_unlock",
-            f"{'Locked' if locked else 'Unlocked'} {target.display_name}'s theme",
-            source=audit_source(request),
-            actor=request.parent,
-            target=target,
-            request=request,
-        )
+        with transaction.atomic():
+            target.theme_locked = locked
+            target.save(update_fields=["theme_locked", "updated_at"])
+            audit.record(
+                "profile.theme_lock" if locked else "profile.theme_unlock",
+                f"{'Locked' if locked else 'Unlocked'} {target.display_name}'s theme",
+                source=audit_source(request),
+                actor=request.parent,
+                target=target,
+                request=request,
+            )
         state = "locked to the house theme" if locked else "unlocked"
         messages.success(request, f"{target.display_name}'s theme is {state}")
     return redirect("parents:people")
@@ -231,10 +232,10 @@ def set_birthday(request, slug: str):
     target = get_object_or_404(Profile, slug=slug, is_active=True)
     form = BirthdayForm(
         request.POST or None,
-        initial={"birthday": target.birthday, "show_birthday": target.show_birthday},
+        initial={"show_birthday": target.show_birthday},
     )
     if request.method == "POST" and form.is_valid():
-        birthday = form.cleaned_data["birthday"]
+        birthday = form.birthday
         show = form.cleaned_data["show_birthday"]
         if (birthday, show) != (target.birthday, target.show_birthday):
             with transaction.atomic():
@@ -260,10 +261,12 @@ def set_birthday(request, slug: str):
         messages.success(request, f"Saved {target.display_name}'s birthday settings")
         return redirect("parents:people")
     if form.is_bound:
-        birthday_text = form.data.get("birthday", "")
+        month_value = form.data.get("birth_month", "")
+        day_value = form.data.get("birth_day", "")
         show_checked = "show_birthday" in form.data
-    else:
-        birthday_text = target.birthday.isoformat() if target.birthday else ""
+    else:  # only the month and day are ever read back out of the stored date
+        month_value = str(target.birthday.month) if target.birthday else ""
+        day_value = str(target.birthday.day) if target.birthday else ""
         show_checked = target.show_birthday
     return _page(
         request,
@@ -271,7 +274,10 @@ def set_birthday(request, slug: str):
         "people",
         form=form,
         target=target,
-        birthday_text=birthday_text,
+        months=[(str(n), name) for n, name in BirthdayForm.MONTHS],
+        days=[str(d) for d in BirthdayForm.DAYS],
+        month_value=month_value,
+        day_value=day_value,
         show_checked=show_checked,
     )
 
@@ -376,6 +382,9 @@ def _themes_page(request, event_form=None):
     events = list(ThemeEvent.objects.all())
     for event in events:
         event.theme = registry.get(event.slug)
+    # A one-time event whose last day has passed moves to "Past events"; yearly ones never do.
+    past_events = [e for e in events if not e.repeats_yearly and e.ends_on < today]
+    current_events = [e for e in events if e not in past_events]
     if event_form is None:
         event_form = ThemeEventForm(
             initial={"starts_on": today, "ends_on": today, "repeats_yearly": True}
@@ -388,7 +397,8 @@ def _themes_page(request, event_form=None):
         override=override if override is not None and override.is_active_on(today) else None,
         themes=list(registry.THEMES.values()),
         durations=THEME_DURATIONS,
-        events=events,
+        current_events=current_events,
+        past_events=past_events,
         event_form=event_form,
     )
 
@@ -407,16 +417,17 @@ def _themes_post(request):
     if action == "clear":
         row = ThemeOverride.current()
         if row is not None:
-            ThemeOverride.clear()
             name = getattr(registry.get(row.slug), "name", row.slug)
-            audit.record(
-                "theme.override_clear",
-                f"Cleared the theme override (was {name})",
-                source=audit_source(request),
-                actor=request.parent,
-                target=row,
-                request=request,
-            )
+            with transaction.atomic():
+                ThemeOverride.clear()
+                audit.record(
+                    "theme.override_clear",
+                    f"Cleared the theme override (was {name})",
+                    source=audit_source(request),
+                    actor=request.parent,
+                    target=row,
+                    request=request,
+                )
             messages.success(request, "Back to the automatic theme")
         return redirect("parents:themes")
 
@@ -437,17 +448,18 @@ def _themes_post(request):
 
     today = clock.local_now().date()
     last_day = form.last_day(today)
-    row = ThemeOverride.set(theme.slug, last_day, by=request.parent.display_name)
     until = f" until {last_day:%b} {last_day.day}" if last_day else ""
-    audit.record(
-        "theme.override",
-        f"Set the household theme to {theme.name}{until}",
-        source=audit_source(request),
-        actor=request.parent,
-        target=row,
-        metadata={"slug": theme.slug, "ends_on": last_day.isoformat() if last_day else None},
-        request=request,
-    )
+    with transaction.atomic():
+        row = ThemeOverride.set(theme.slug, last_day, by=request.parent.display_name)
+        audit.record(
+            "theme.override",
+            f"Set the household theme to {theme.name}{until}",
+            source=audit_source(request),
+            actor=request.parent,
+            target=row,
+            metadata={"slug": theme.slug, "ends_on": last_day.isoformat() if last_day else None},
+            request=request,
+        )
     messages.success(request, f"Showing {theme.name}{until}")
     return redirect("parents:themes")
 
@@ -479,10 +491,14 @@ def theme_event_add(request):
     return redirect("parents:themes")
 
 
-@require_POST
+@require_http_methods(["GET", "POST"])
 @parent_required
 def theme_event_delete(request, event_id: int):
+    """GET asks "Delete <event>?"; only the POST from that page deletes."""
     event = get_object_or_404(ThemeEvent, pk=event_id)
+    if request.method == "GET":
+        event.theme = registry.get(event.slug)
+        return _page(request, "parents/theme_event_delete.html", "themes", event=event)
     with transaction.atomic():
         audit.record(
             "theme.event_delete",

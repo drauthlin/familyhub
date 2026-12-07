@@ -88,3 +88,16 @@ def test_profiles_have_no_birthday_by_default(household):
     brian.refresh_from_db()
     assert (brian.birthday, brian.show_birthday) == (date(2014, 12, 2), True)
     assert Profile.objects.filter(show_birthday=True).count() == 1
+
+
+def test_a_one_time_event_over_a_year_end_names_its_years_but_a_yearly_one_does_not():
+    span = {"starts_on": date(2026, 1, 5), "ends_on": date(2027, 1, 3)}
+    assert make(repeats_yearly=False, **span).span_label == "Jan 5, 2026–Jan 3, 2027"
+    year_end = {"starts_on": date(2026, 12, 28), "ends_on": date(2027, 1, 3)}
+    assert make(repeats_yearly=True, **year_end).span_label == "Dec 28–Jan 3"
+    assert make(repeats_yearly=False).span_label == "Jul 14–20"
+
+
+def test_the_yearly_length_error_says_what_to_do():
+    message = errors(make(ends_on=date(2028, 7, 13)))["ends_on"][0]
+    assert message == "A yearly event must be shorter than a year (at most 364 days)."

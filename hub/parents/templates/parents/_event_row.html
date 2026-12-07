@@ -1,0 +1,7 @@
+<li class="admin-row">
+  <span class="admin-main">
+    <span class="admin-title">{{ e.name }}</span>
+    <span class="admin-meta">{{ e.span_label }}{% if e.repeats_yearly %} · every year{% else %} · {{ e.starts_on|date:"Y" }}{% endif %} · {{ e.theme.name|default:e.slug }} theme</span>
+  </span>
+  <a class="nav-button" href="{% url 'parents:theme_event_confirm_delete' e.pk %}" aria-label="Delete {{ e.name }}"><span aria-hidden="true">🗑️</span> Delete</a>
+</li>

@@ -1,11 +1,12 @@
 """Themes on the screen: style block, attributes, endpoint, CSS wiring (M16)."""
 
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
 
+from hub.themes import registry
 from hub.themes.models import ThemeOverride
 
 from .conftest import NY
@@ -129,3 +130,31 @@ def test_panel_colors_are_variables_not_literals(hex_color):
 def test_new_variables_have_defaults_in_root(name):
     root = CSS.split("}", 1)[0]
     assert f"{name}:" in root
+
+
+def test_every_theme_style_block_is_free_of_characters_html_would_escape(client, frozen_now, db):
+    for slug in registry.THEMES:
+        ThemeOverride.set(slug, None, by="Scott")
+        html = client.get("/").content.decode()
+        found = re.search(r'<style id="theme">(.*?)</style>', html)
+        if slug == "default":
+            assert found is None  # no block at all
+            continue
+        assert found, slug
+        assert not set(found.group(1)) & set("&<>\"'"), slug
+
+
+def test_the_preview_countdown_goes_away_when_the_preview_expires(client, monkeypatch, frozen_now):
+    from hub.themes import resolver
+
+    session = client.session
+    resolver.set_preview(type("R", (), {"session": session})(), "christmas")
+    session.save()
+    html = client.get("/").content.decode()
+    assert 'data-theme="christmas"' in html and "data-theme-preview-seconds" in html
+
+    later = frozen_now + timedelta(seconds=31)
+    monkeypatch.setattr("hub.core.clock.now", lambda: later)
+    html = client.get("/").content.decode()
+    assert "data-theme-preview-seconds" not in html
+    assert 'data-theme="winter"' in html

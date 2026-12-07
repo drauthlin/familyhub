@@ -30,6 +30,7 @@ Spec: [2026-12-05-themes-design.md](../specs/2026-12-05-themes-design.md), secti
 - The Birthday theme has `kind="event"`, a new kind. `Theme.kid_ok` is `kind in ("default", "season")`, so kids do not see it in their picker (a kid could otherwise sit on party colors all year) while parents see it in the household and personal pickers. Its label on the Themes page is "Special day".
 - A birthday on Feb 29 is celebrated on Feb 28 in non-leap years.
 - Only the month and day of `birthday` are used, but the parent form takes a full date (a date field is the simplest accurate input). The year is never rendered on a screen or written to the audit log.
+- Superseded: the full-date birthday form was replaced by month and day selects (see the themes follow-ups PR); only the month and day are stored.
 - `ThemeEvent.repeats_yearly` defaults to on (the form checkbox starts checked).
 - A tie between events with the same start is broken by the lower id (the older event).
 - Events with an unknown theme slug (a removed theme) are skipped, like an unknown override slug.

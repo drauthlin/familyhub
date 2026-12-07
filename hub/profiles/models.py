@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
@@ -9,6 +9,15 @@ from hub.core import clock
 
 PIN_RE = r"^\d{4}$"
 COLOR_RE = r"^#[0-9A-Fa-f]{6}$"
+
+# Birthdays keep only the month and day. The DateField needs a year, so every stored birthday
+# uses this fixed leap year (which keeps Feb 29 valid). It is a placeholder, never a birth year.
+BIRTHDAY_PLACEHOLDER_YEAR = 2000
+
+
+def birthday_date(month: int, day: int) -> date:
+    """The stored date for a birthday on `month`/`day`; ValueError if there is no such day."""
+    return date(BIRTHDAY_PLACEHOLDER_YEAR, month, day)
 
 
 class Profile(models.Model):
@@ -44,7 +53,10 @@ class Profile(models.Model):
     birthday = models.DateField(
         null=True,
         blank=True,
-        help_text="Optional. Only the month and day are used; no age is ever shown.",
+        help_text=(
+            "Optional. Only the month and day are kept (the year is a fixed placeholder); "
+            "no age or birth year is stored or shown."
+        ),
     )
     show_birthday = models.BooleanField(
         default=False,

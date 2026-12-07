@@ -3,11 +3,23 @@
 <form class="event-form admin-form" method="post" autocomplete="off">
   {% csrf_token %}
   <p class="field-label field-wide">{{ target.avatar }} Birthday for {{ target.display_name }}</p>
-  <p class="panel-note field-wide">Only the month and day are used, and only for the greeting on the family screen. No age is ever shown. The greeting uses first names and appears only when it is turned on here.</p>
+  <p class="panel-note field-wide">Only the month and day are kept, and only for the greeting on the family screen. The year is never stored, and no age is ever shown. The greeting uses first names and appears only when it is turned on here.</p>
   <div class="field">
-    <label for="id_birthday">Birthday</label>
-    <input type="date" name="birthday" id="id_birthday" value="{{ birthday_text }}">
-    {% for e in form.birthday.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+    <label for="id_birth_month">Birthday</label>
+    <div class="birthday-selects">
+      <select name="birth_month" id="id_birth_month" aria-label="Month">
+        <option value=""{% if not month_value %} selected{% endif %}>Month</option>
+        {% for value, name in months %}<option value="{{ value }}"{% if value == month_value %} selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+      <select name="birth_day" id="id_birth_day" aria-label="Day">
+        <option value=""{% if not day_value %} selected{% endif %}>Day</option>
+        {% for d in days %}<option value="{{ d }}"{% if d == day_value %} selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% for e in form.birth_month.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+    {% for e in form.birth_day.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
   </div>
   <div class="field">
     <span class="field-label">On the family screen?</span>

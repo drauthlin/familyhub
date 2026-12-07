@@ -50,7 +50,9 @@ def _resolve(today: date) -> Resolved:
         )
     match = personal.event_today(today)
     if match is not None:
-        span = calendar.span_label(match.start, match.end)
+        span = calendar.span_label(
+            match.start, match.end, with_years=not match.event.repeats_yearly
+        )
         return Resolved(match.theme, f"Event: {match.event.name} ({span})", "event")
     window = calendar.holiday_for(today)
     if window is not None:
@@ -63,7 +65,9 @@ def _resolve(today: date) -> Resolved:
 
 def personal_theme(profile) -> Theme | None:
     """The theme this person chose, if they may still use it (None means follow the house)."""
-    if profile is None or not profile.theme or profile.theme_locked:
+    if profile is None or not profile.theme:
+        return None
+    if profile.is_kid and profile.theme_locked:  # a lock only ever applies to kids
         return None
     theme = registry.get(profile.theme)
     if theme is None or (profile.is_kid and not theme.kid_ok):

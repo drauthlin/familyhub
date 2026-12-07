@@ -130,3 +130,35 @@ def test_a_locked_kid_sees_why_and_cannot_change_it(client):
     assert 'type="radio"' not in html
     client.post("/me/theme", {"theme": "autumn"})
     assert person("brian").theme == "" and not entries()
+
+
+def test_the_picker_groups_the_themes_in_a_fieldset(client):
+    enter_pin(client, "brian")
+    html = client.get("/me/theme").content.decode()
+    assert html.count("<fieldset") == html.count("</fieldset>") == 1
+    assert '<legend class="visually-hidden">Your theme</legend>' in html
+    assert html.index("<fieldset") < html.index('type="radio"') < html.index("</fieldset>")
+
+
+def test_a_parent_with_a_leftover_lock_can_still_choose(client):
+    kathleen = person("kathleen")
+    kathleen.theme_locked = True  # a kid who was locked, then made a parent in the admin
+    kathleen.save()
+    enter_pin(client, "kathleen")
+    html = client.get("/me/theme").content.decode()
+    assert "Locked by a parent" not in html and 'type="radio"' in html
+    client.post("/me/theme", {"theme": "halloween"})
+    assert person("kathleen").theme == "halloween"
+    assert len(entries()) == 1
+
+
+def test_a_failing_audit_write_rolls_the_choice_back(client, monkeypatch):
+    enter_pin(client, "brian")
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("audit down")
+
+    monkeypatch.setattr("hub.themes.views.audit.record", boom)
+    with pytest.raises(RuntimeError):
+        client.post("/me/theme", {"theme": "autumn"})
+    assert person("brian").theme == ""

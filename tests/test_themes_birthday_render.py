@@ -72,6 +72,16 @@ def test_names_are_escaped(client):
     assert "Bri<b>an" not in html
 
 
+def test_a_double_quote_in_a_name_cannot_break_the_greeting_attribute(client):
+    Profile.objects.filter(slug="brian").update(display_name='Bri"an')
+    born("brian")
+    html = client.get("/").content.decode()
+    assert 'data-theme-greeting="Happy birthday Bri&quot;an"' in html
+    assert re.search(r'data-theme-greeting="([^"]*)"', html).group(0).count('"') == 2
+    assert page_greeting(html) == 'Happy birthday Bri"an'
+    assert page_greeting(html) == client.get("/kiosk/theme").json()["greeting"]
+
+
 def test_a_manual_override_hides_the_greeting(client):
     born("brian")
     ThemeOverride.set("easter", None, by="Scott")

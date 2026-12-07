@@ -78,7 +78,7 @@ Not testable with pytest, checked by hand in a browser at 1920x1080 and reported
 
 ## Stage C: birthdays and events
 
-- `Profile.birthday` (optional date) and `Profile.show_birthday` (opt-in per person, default off, set by a parent), shown on the People page.
+- `Profile.birthday` (optional; only the month and day are kept, stored as a date in the fixed placeholder year 2000, so no birth year or age exists anywhere) and `Profile.show_birthday` (opt-in per person, default off, set by a parent), shown on the People page.
 - A built-in Birthday theme with a confetti and cake motif. On the day, the family view shows a first-name greeting ("Happy birthday Brian"); two birthdays on one day name both. Only profiles with `show_birthday` count.
 - `ThemeEvent`: name, start date, end date, theme slug, repeats yearly (for first day of school, Camp Quest week). Managed in an **Events** section on the Themes page; changes are audit-logged.
 

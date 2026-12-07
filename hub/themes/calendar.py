@@ -42,17 +42,22 @@ def season_for(day: date) -> str:
     return "autumn"
 
 
-def span_label(start: date, end: date) -> str:
-    """ "Jul 14–20", "Dec 28–Jan 3" or, for one day, "Aug 24"."""
+def span_label(start: date, end: date, *, with_years: bool = False) -> str:
+    """ "Jul 14–20", "Dec 28–Jan 3" or, for one day, "Aug 24".
 
-    def part(d: date) -> str:
-        return f"{d:%b} {d.day}"
+    With `with_years` (a one-time event), a span that crosses a year end names both years:
+    "Jan 5, 2026–Jan 3, 2027". Yearly events and holiday windows leave it off.
+    """
+
+    def part(d: date, year: bool = False) -> str:
+        return f"{d:%b} {d.day}, {d.year}" if year else f"{d:%b} {d.day}"
 
     if start == end:
         return part(start)
     if (start.year, start.month) == (end.year, end.month):
         return f"{part(start)}–{end.day}"
-    return f"{part(start)}–{part(end)}"
+    crosses = with_years and start.year != end.year
+    return f"{part(start, crosses)}–{part(end, crosses)}"
 
 
 @dataclass(frozen=True)

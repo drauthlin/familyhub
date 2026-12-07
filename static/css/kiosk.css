@@ -584,6 +584,7 @@ button { font: inherit; color: inherit; }
 .field-wide { grid-column: 1 / -1; }
 .field > label, .field-label { font-size: 30px; font-weight: 700; }
 .field-hint { font-size: 24px; font-weight: 400; color: var(--muted); }
+.birthday-selects { display: flex; gap: 16px; flex-wrap: wrap; }
 .field-error { margin: 0; font-size: 26px; color: var(--warn); }
 
 .event-form input[type=text],
@@ -1101,9 +1102,12 @@ body:has(> .pager) {
   vertical-align: middle;
 }
 
-.theme-choice { display: flex; align-items: center; gap: 20px; flex: 1; min-height: 72px; cursor: pointer; }
+.theme-choice { position: relative; display: flex; align-items: center; gap: 20px; flex: 1; min-height: 72px; cursor: pointer; }
 .theme-choice input { position: absolute; opacity: 0; pointer-events: none; }
 .theme-choice:has(input:checked) { outline: 4px solid var(--accent); outline-offset: 6px; border-radius: 14px; }
+.theme-choice:has(input:focus-visible),
+.radio-chip:has(input:focus-visible) { outline: 4px solid var(--accent); outline-offset: 6px; border-radius: 14px; }
+.radio-chip { position: relative; }
 .theme-swatch {
   display: flex;
   flex: none;
@@ -1115,8 +1119,40 @@ body:has(> .pager) {
 }
 .theme-swatch i { flex: 1; }
 .theme-form .field-label { margin: 24px 0 12px; }
+/* Radio groups are fieldsets with a legend: no browser border, padding or margin. */
+.form-group { min-width: 0; margin: 0; padding: 0; border: 0; }
+.form-group > legend { padding: 0; }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* The submit row stays reachable on a long theme list. */
+.theme-form .form-actions {
+  position: sticky;
+  bottom: -28px;
+  z-index: 1;
+  margin: 24px 0 -28px; /* flush with the bottom edge of the panel's 28px padding */
+  padding: 16px 0 44px;
+  background: var(--panel);
+  border-top: 2px solid var(--panel-edge);
+}
+.past-events { margin: 24px 0; }
+.past-events summary {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  margin-bottom: 14px;
+  font-size: 28px;
+  font-weight: 700;
+  cursor: pointer;
+}
 .theme-greeting {
   flex: 1;
+  min-width: 0;
   margin: 0 32px;
   font-size: 48px;
   font-weight: 700;

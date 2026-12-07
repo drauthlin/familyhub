@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+import calendar
 from datetime import date, timedelta
 
 from django import forms
 
 from hub.chores.models import WEEKDAY_NAMES, Chore, weekdays_mask
-from hub.core import clock
-from hub.profiles.models import Profile
+from hub.profiles.models import Profile, birthday_date
 from hub.themes import registry
 from hub.themes.models import ThemeEvent
 
@@ -124,19 +124,32 @@ class ThemeForm(forms.Form):
 class BirthdayForm(forms.Form):
     """A person's birthday and whether the family screen greets them on it."""
 
-    birthday = forms.DateField(required=False)
-    show_birthday = forms.BooleanField(required=False)
+    MONTHS = [(i, calendar.month_name[i]) for i in range(1, 13)]
+    DAYS = list(range(1, 32))
 
-    def clean_birthday(self):
-        value = self.cleaned_data.get("birthday")
-        if value and value > clock.local_now().date():
-            raise forms.ValidationError("That date is in the future.")
-        return value
+    birth_month = forms.TypedChoiceField(
+        choices=MONTHS, coerce=int, required=False, empty_value=None
+    )
+    birth_day = forms.TypedChoiceField(
+        choices=[(d, str(d)) for d in DAYS], coerce=int, required=False, empty_value=None
+    )
+    show_birthday = forms.BooleanField(required=False)
+    birthday = None  # set by clean(): the date to store (placeholder year), or None
 
     def clean(self):
         cleaned = super().clean()
-        if cleaned.get("show_birthday") and not cleaned.get("birthday") and not self.errors:
-            self.add_error("show_birthday", "Add the date first, or turn this off.")
+        month, day = cleaned.get("birth_month"), cleaned.get("birth_day")
+        self.birthday = None
+        if not self.errors and (month or day):
+            if not (month and day):
+                self.add_error("birth_day", "Choose both a month and a day, or leave both blank.")
+            else:
+                try:
+                    self.birthday = birthday_date(month, day)
+                except ValueError:
+                    self.add_error("birth_day", f"That month does not have a day {day}.")
+        if cleaned.get("show_birthday") and not self.birthday and not self.errors:
+            self.add_error("show_birthday", "Add the month and day first, or turn this off.")
         return cleaned
 
 

@@ -114,6 +114,7 @@ body.remote .event-form select,
 body.remote .event-form textarea {
   min-height: 44px; font-size: 17px; padding: 0 12px; border-radius: 10px; letter-spacing: normal;
 }
+body.remote .birthday-selects select { min-height: 56px; }
 body.remote .chip-row { gap: 8px; flex-wrap: wrap; }
 body.remote .chip { min-height: 44px; padding: 0 12px; font-size: 16px; border-radius: 12px; }
 body.remote .icon-chip { font-size: 24px; }
